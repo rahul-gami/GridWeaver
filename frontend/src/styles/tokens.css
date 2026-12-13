@@ -1,0 +1,32 @@
+:root {
+  --gw-bg-canvas: #070b14;
+  --gw-bg-surface: #0d1424;
+  --gw-bg-elevated: #131c31;
+  --gw-border-subtle: rgba(148, 163, 184, 0.14);
+  --gw-border-accent: rgba(34, 211, 238, 0.35);
+
+  --gw-text-primary: #f1f5f9;
+  --gw-text-secondary: #94a3b8;
+  --gw-text-muted: #64748b;
+
+  --gw-accent-cyan: #22d3ee;
+  --gw-accent-indigo: #818cf8;
+
+  --gw-status-charging: #22c55e;
+  --gw-status-discharging: #f59e0b;
+  --gw-status-idle: #38bdf8;
+  --gw-status-fault: #ef4444;
+
+  --gw-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --gw-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --gw-space-1: 0.25rem;
+  --gw-space-2: 0.5rem;
+  --gw-space-3: 0.75rem;
+  --gw-space-4: 1rem;
+  --gw-space-6: 1.5rem;
+  --gw-space-8: 2rem;
+
+  --gw-radius-md: 0.5rem;
+  --gw-radius-lg: 0.75rem;
+}
