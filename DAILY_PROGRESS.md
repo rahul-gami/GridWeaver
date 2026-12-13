@@ -10,7 +10,7 @@
 
 | Day | Planned Date | Executed Date | Scope | Status | Verification | Commit |
 |---|---|---|---|---|---|---|
-| 1 | 14 Dec 2026 | 13 Dec 2026 | Workspace audit, Java 21 setup, `PROJECT_PLAN.md`, `DAILY_PROGRESS.md`, backend & frontend workspace init | DONE | `./mvnw test`, `./mvnw package`, `npm run lint`, `npm run build` | Recorded in Day 1 session report (backfilled next session) |
+| 1 | 14 Dec 2026 | 13 Dec 2026 | Workspace audit, Java 21 setup, `PROJECT_PLAN.md`, `DAILY_PROGRESS.md`, backend & frontend workspace init | DONE | `./mvnw test`, `./mvnw package`, `npm run lint`, `npm run build` | `cec59f6` |
 
 ---
 
