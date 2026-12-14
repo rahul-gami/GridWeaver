@@ -1,0 +1,28 @@
+# GridWeaver Backend
+
+Java 21 + Spring Boot (`3.5.16`) backend for the GridWeaver virtual-thread IoT microgrid state engine.
+
+## Prerequisites
+
+- **Java 21** (`openjdk@21` via Homebrew: `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`)
+- **Maven Wrapper** (`./mvnw`)
+
+## Profiles
+
+- `local` (`application-local.yml`): binds `127.0.0.1:${SERVER_PORT:8080}`, enables local dashboard CORS (`http://localhost:5173`, `http://127.0.0.1:5173`), virtual threads enabled.
+- `test` (`application-test.yml`): ephemeral port `0`, bounded simulator limits for fast automated tests.
+
+## Commands
+
+```bash
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+./mvnw --version
+./mvnw test
+./mvnw package
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+## Day 2 Endpoints
+
+- `GET /api/health` — Application health, Java runtime, virtual-thread status, active profiles, and component readiness (`SIMULATED` mode).
+- `GET /actuator/health` — Spring Boot Actuator health probe (`health,info` exposed only).

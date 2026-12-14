@@ -11,6 +11,7 @@
 | Day | Planned Date | Executed Date | Scope | Status | Verification | Commit |
 |---|---|---|---|---|---|---|
 | 1 | 14 Dec 2026 | 13 Dec 2026 | Workspace audit, Java 21 setup, `PROJECT_PLAN.md`, `DAILY_PROGRESS.md`, backend & frontend workspace init | DONE | `./mvnw test`, `./mvnw package`, `npm run lint`, `npm run build` | `cec59f6` |
+| 2 | 15 Dec 2026 | 14 Dec 2026 | Spring Boot skeleton, `/api/health`, `local`/`test` profiles, CORS/UTC/error handling, first backend tests | DONE | `./mvnw --version`, `./mvnw test` (11/11), `./mvnw package` | Recorded in Day 2 report (backfilled Day 3) |
 
 ---
 
@@ -31,3 +32,19 @@
 - **Open items / notes:**
   - Confirm Infotact mid-project review date, any non-working days, and whether 50,000+ concurrency testing runs solely on this 8 GB Apple M2 host.
 - **Next task (Day 2 — 15 Dec):** Spring Boot application skeleton, `/api/health` endpoint, configuration profiles (`local`, `test`), and first backend unit/WebMvc tests.
+
+
+### Day 2 — Spring Boot Skeleton, Health Endpoint, Profiles & First Backend Tests
+- **Planned slot:** 15 December 2026 (executed 14 December 2026)
+- **Assigned task:** Spring Boot application skeleton, health endpoint, configuration profiles, Maven Wrapper verification, and first backend tests.
+- **Completed:**
+  - Added validated `GridWeaverProperties` (`environmentMode`, `cors.allowedOrigins`, `simulator` bounds), restricted `/api/**` `CorsConfig`, and UTC `TimeConfig` (`Clock.systemUTC()`); enabled `@ConfigurationPropertiesScan` on `GridWeaverApplication`.
+  - Configured `application.yml` (ISO-8601 UTC dates, virtual threads enabled, safe Actuator `health,info` exposure with `info.env.enabled=false`, loopback `127.0.0.1` default binding), `application-local.yml`, and `application-test.yml`.
+  - Implemented `GET /api/health` (`HealthController`, `HealthResponse`) reporting runtime Java 21 status, virtual-thread enablement, `SIMULATED` data mode, active profiles, UTC timestamp, and honest pre-integration component statuses (`kafka: NOT_CONFIGURED`, `websocket: NOT_CONFIGURED`, `simulator: NOT_STARTED`).
+  - Implemented standardized `ApiErrorResponse` and `GlobalExceptionHandler` for validation, malformed JSON, type mismatch, `IllegalArgumentException`, and 404 responses.
+  - Added `backend/README.md` and unit, WebMvc, and integration tests (`GridWeaverPropertiesTest`, `GlobalExceptionHandlerTest`, `HealthControllerTest`, `HealthEndpointIntegrationTest`, `GridWeaverApplicationTests`).
+- **Verification:**
+  - `./mvnw --version`: Apache Maven `3.10.0` on Java `21.0.13.1`.
+  - `./mvnw test`: `Tests run: 11, Failures: 0, Errors: 0, Skipped: 0` across all 5 test classes.
+  - `./mvnw package`: `BUILD SUCCESS` (`Tests run: 11, Failures: 0, Errors: 0, Skipped: 0`).
+- **Next task (Day 3 — 16 Dec):** Device domain model, device registry, and seeded simulated solar/battery devices.

@@ -1,0 +1,71 @@
+package com.gridweaver.common;
+
+import com.gridweaver.config.GridWeaverProperties;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.actuate.health.HealthEndpoint;
+import org.springframework.core.env.Environment;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Exposes application health and component readiness for the GridWeaver dashboard.
+ */
+@RestController
+@RequestMapping("/api")
+public class HealthController {
+
+    private final ObjectProvider<HealthEndpoint> healthEndpointProvider;
+    private final GridWeaverProperties properties;
+    private final Environment environment;
+    private final Clock clock;
+
+    public HealthController(
+            ObjectProvider<HealthEndpoint> healthEndpointProvider,
+            GridWeaverProperties properties,
+            Environment environment,
+            Clock clock
+    ) {
+        this.healthEndpointProvider = healthEndpointProvider;
+        this.properties = properties;
+        this.environment = environment;
+        this.clock = clock;
+    }
+
+    @GetMapping("/health")
+    public HealthResponse health() {
+        HealthEndpoint healthEndpoint = healthEndpointProvider.getIfAvailable();
+        String overallStatus = healthEndpoint != null
+                ? healthEndpoint.health().getStatus().getCode()
+                : "UP";
+
+        String serviceName = environment.getProperty("spring.application.name", "gridweaver-backend");
+        boolean virtualThreadsEnabled = Boolean.TRUE.equals(
+                environment.getProperty("spring.threads.virtual.enabled", Boolean.class, false)
+        );
+        List<String> activeProfiles = List.of(environment.getActiveProfiles());
+
+        Map<String, String> components = new LinkedHashMap<>();
+        components.put("backend", overallStatus);
+        components.put("kafka", "NOT_CONFIGURED");
+        components.put("websocket", "NOT_CONFIGURED");
+        components.put("simulator", "NOT_STARTED");
+
+        return new HealthResponse(
+                overallStatus,
+                serviceName,
+                properties.environmentMode(),
+                Runtime.version().toString(),
+                virtualThreadsEnabled,
+                activeProfiles,
+                components,
+                Instant.now(clock)
+        );
+    }
+}
