@@ -19,7 +19,8 @@ import java.util.List;
 public record GridWeaverProperties(
         @NotBlank String environmentMode,
         @Valid CorsProperties cors,
-        @Valid SimulatorProperties simulator
+        @Valid SimulatorProperties simulator,
+        @Valid DevicesProperties devices
 ) {
 
     public GridWeaverProperties {
@@ -29,6 +30,17 @@ public record GridWeaverProperties(
         if (simulator == null) {
             simulator = new SimulatorProperties(25, 60_000, 10);
         }
+        if (devices == null) {
+            devices = new DevicesProperties(true);
+        }
+    }
+
+    /**
+     * Settings for simulated device catalog seeding.
+     */
+    public record DevicesProperties(
+            boolean seedEnabled
+    ) {
     }
 
     /**

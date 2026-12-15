@@ -11,7 +11,8 @@
 | Day | Planned Date | Executed Date | Scope | Status | Verification | Commit |
 |---|---|---|---|---|---|---|
 | 1 | 14 Dec 2026 | 13 Dec 2026 | Workspace audit, Java 21 setup, `PROJECT_PLAN.md`, `DAILY_PROGRESS.md`, backend & frontend workspace init | DONE | `./mvnw test`, `./mvnw package`, `npm run lint`, `npm run build` | `cec59f6` |
-| 2 | 15 Dec 2026 | 14 Dec 2026 | Spring Boot skeleton, `/api/health`, `local`/`test` profiles, CORS/UTC/error handling, first backend tests | DONE | `./mvnw --version`, `./mvnw test` (11/11), `./mvnw package` | Recorded in Day 2 report (backfilled Day 3) |
+| 2 | 15 Dec 2026 | 14 Dec 2026 | Spring Boot skeleton, `/api/health`, `local`/`test` profiles, CORS/UTC/error handling, first backend tests | DONE | `./mvnw --version`, `./mvnw test` (11/11), `./mvnw package` | `e33a5d2` |
+| 3 | 16 Dec 2026 | 15 Dec 2026 | Device domain model, thread-safe `DeviceRegistry`, seeded 24 simulated solar/battery devices, `/api/devices` endpoints | DONE | `./mvnw test` (21/21), `./mvnw package` | Recorded in Day 3 report (backfilled Day 4) |
 
 ---
 
@@ -48,3 +49,18 @@
   - `./mvnw test`: `Tests run: 11, Failures: 0, Errors: 0, Skipped: 0` across all 5 test classes.
   - `./mvnw package`: `BUILD SUCCESS` (`Tests run: 11, Failures: 0, Errors: 0, Skipped: 0`).
 - **Next task (Day 3 — 16 Dec):** Device domain model, device registry, and seeded simulated solar/battery devices.
+
+
+### Day 3 — Device Domain Model, Registry & Seeded Simulated Devices
+- **Planned slot:** 16 December 2026 (executed 15 December 2026)
+- **Assigned task:** Device domain model, device registry, and seeded simulated solar/battery devices.
+- **Completed:**
+  - Added immutable validated domain types in `com.gridweaver.device`: `DeviceType` (`SOLAR`, `BATTERY`), `DeviceState` (`IDLE`, `CHARGING`, `DISCHARGING`, `FAULT`), `Device`, `DeviceStateSnapshot`, and `DeviceRecord`.
+  - Added thread-safe `DeviceRegistry` backed by `ConcurrentHashMap` with atomic snapshot updates, zone/type/state/search filtering, deterministic `deviceId` sorting, and `ResourceNotFoundException` mapped to HTTP `404` in `GlobalExceptionHandler`.
+  - Added `SeededDeviceCatalog` controlled by `gridweaver.devices.seed-enabled` (`GridWeaverProperties.DevicesProperties`), seeding 24 deterministic simulated devices (12 `SOLAR`, 12 `BATTERY`) across 4 mock zones (`zone-a` through `zone-d`), including `battery-zone-a-001` and simulated `FAULT` sample `battery-zone-c-003`.
+  - Exposed `GET /api/devices` (with optional `zoneId`/`zone`, `type`, `state`, `search` filters) and `GET /api/devices/{deviceId}` via `DeviceController`, returning `SIMULATED` data-mode envelopes with UTC timestamps.
+  - Added unit, WebMvc, and integration tests (`DeviceDomainValidationTest`, `DeviceRegistryTest`, `DeviceControllerTest`, `DeviceIntegrationTest`) and updated `backend/README.md`.
+- **Verification:**
+  - `./mvnw test`: `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0` across 9 test classes.
+  - `./mvnw package`: `BUILD SUCCESS` (`Tests run: 21, Failures: 0, Errors: 0, Skipped: 0`).
+- **Next task (Day 4 — 17 Dec):** Telemetry DTOs, validation, ingestion service, and API contract draft (`docs/API.md`).

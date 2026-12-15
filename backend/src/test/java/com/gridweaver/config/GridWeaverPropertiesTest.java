@@ -31,13 +31,14 @@ class GridWeaverPropertiesTest {
 
     @Test
     void acceptsValidPropertiesAndAppliesDefaults() {
-        GridWeaverProperties props = new GridWeaverProperties("SIMULATED", null, null);
+        GridWeaverProperties props = new GridWeaverProperties("SIMULATED", null, null, null);
 
         Set<ConstraintViolation<GridWeaverProperties>> violations = validator.validate(props);
         assertThat(violations).isEmpty();
         assertThat(props.cors().allowedOrigins()).containsExactly("http://localhost:5173");
         assertThat(props.simulator().defaultDeviceCount()).isEqualTo(25);
         assertThat(props.simulator().maxDeviceCount()).isEqualTo(60_000);
+        assertThat(props.devices().seedEnabled()).isTrue();
     }
 
     @Test
@@ -45,7 +46,8 @@ class GridWeaverPropertiesTest {
         GridWeaverProperties props = new GridWeaverProperties(
                 " ",
                 new GridWeaverProperties.CorsProperties(List.of()),
-                new GridWeaverProperties.SimulatorProperties(10, 100, 10)
+                new GridWeaverProperties.SimulatorProperties(10, 100, 10),
+                new GridWeaverProperties.DevicesProperties(true)
         );
 
         Set<ConstraintViolation<GridWeaverProperties>> violations = validator.validate(props);
@@ -59,7 +61,8 @@ class GridWeaverPropertiesTest {
         GridWeaverProperties props = new GridWeaverProperties(
                 "SIMULATED",
                 new GridWeaverProperties.CorsProperties(List.of("http://localhost:5173")),
-                new GridWeaverProperties.SimulatorProperties(500, 100, 10)
+                new GridWeaverProperties.SimulatorProperties(500, 100, 10),
+                new GridWeaverProperties.DevicesProperties(false)
         );
 
         Set<ConstraintViolation<GridWeaverProperties>> violations = validator.validate(props);

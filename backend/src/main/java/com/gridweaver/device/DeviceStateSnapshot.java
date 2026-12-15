@@ -1,0 +1,53 @@
+package com.gridweaver.device;
+
+import java.time.Instant;
+
+/**
+ * Latest backend-owned operational state and baseline simulated telemetry for a device.
+ */
+public record DeviceStateSnapshot(
+        String deviceId,
+        DeviceState currentState,
+        DeviceState previousState,
+        Instant changedAt,
+        String reason,
+        long stateVersion,
+        double generationKw,
+        double consumptionKw,
+        Double batteryPercent,
+        double temperatureC
+) {
+
+    public DeviceStateSnapshot {
+        if (deviceId == null || deviceId.isBlank()) {
+            throw new IllegalArgumentException("deviceId must not be blank");
+        }
+        if (currentState == null) {
+            throw new IllegalArgumentException("currentState must not be null");
+        }
+        if (changedAt == null) {
+            throw new IllegalArgumentException("changedAt must not be null");
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("reason must not be blank");
+        }
+        if (stateVersion < 0) {
+            throw new IllegalArgumentException("stateVersion must be non-negative");
+        }
+        if (!Double.isFinite(generationKw) || generationKw < 0.0) {
+            throw new IllegalArgumentException("generationKw must be finite and non-negative");
+        }
+        if (!Double.isFinite(consumptionKw) || consumptionKw < 0.0) {
+            throw new IllegalArgumentException("consumptionKw must be finite and non-negative");
+        }
+        if (batteryPercent != null
+                && (!Double.isFinite(batteryPercent) || batteryPercent < 0.0 || batteryPercent > 100.0)) {
+            throw new IllegalArgumentException("batteryPercent must be between 0 and 100");
+        }
+        if (!Double.isFinite(temperatureC)) {
+            throw new IllegalArgumentException("temperatureC must be finite");
+        }
+        deviceId = deviceId.trim();
+        reason = reason.trim();
+    }
+}

@@ -22,7 +22,9 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-## Day 2 Endpoints
+## Implemented Endpoints
 
 - `GET /api/health` — Application health, Java runtime, virtual-thread status, active profiles, and component readiness (`SIMULATED` mode).
 - `GET /actuator/health` — Spring Boot Actuator health probe (`health,info` exposed only).
+- `GET /api/devices` — List seeded/registered simulated devices with optional `zoneId` (or `zone`), `type`, `state`, and `search` filters.
+- `GET /api/devices/{deviceId}` — Fetch device metadata and latest backend-owned status snapshot.
