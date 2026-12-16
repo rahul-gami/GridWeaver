@@ -70,7 +70,7 @@ class DeviceRegistryTest {
     void rejectsDuplicateRegisterAndUpdatesSnapshotAtomically() {
         Device device = new Device("battery-test-1", DeviceType.BATTERY, "zone-a", 13.0, 77.5, true, FIXED_TIME);
         DeviceStateSnapshot initial = new DeviceStateSnapshot(
-                "battery-test-1", DeviceState.IDLE, null, FIXED_TIME, "Initial", 1L, 0.0, 1.0, 70.0, 28.0);
+                "battery-test-1", DeviceState.IDLE, null, FIXED_TIME, "Initial", 1L, 0.0, 1.0, 70.0, 28.0, FIXED_TIME);
 
         registry.register(device, initial);
         assertThatThrownBy(() -> registry.register(device, initial))
@@ -87,7 +87,8 @@ class DeviceRegistryTest {
                 3.5,
                 0.2,
                 69.5,
-                29.0
+                29.0,
+                FIXED_TIME.plusSeconds(10)
         ));
 
         assertThat(updated.status().currentState()).isEqualTo(DeviceState.DISCHARGING);

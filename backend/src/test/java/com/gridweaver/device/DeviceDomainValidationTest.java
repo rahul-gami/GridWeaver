@@ -32,7 +32,8 @@ class DeviceDomainValidationTest {
                 0.0,
                 1.2,
                 78.5,
-                28.4
+                28.4,
+                NOW
         );
         DeviceRecord record = new DeviceRecord(device, snapshot);
 
@@ -59,18 +60,18 @@ class DeviceDomainValidationTest {
     @Test
     void rejectsInvalidSnapshotRangesAndDeviceIdMismatch() {
         assertThatThrownBy(() -> new DeviceStateSnapshot(
-                "battery-1", DeviceState.IDLE, null, NOW, "ok", 1L, -0.1, 0.5, 50.0, 25.0))
+                "battery-1", DeviceState.IDLE, null, NOW, "ok", 1L, -0.1, 0.5, 50.0, 25.0, NOW))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("generationKw");
 
         assertThatThrownBy(() -> new DeviceStateSnapshot(
-                "battery-1", DeviceState.IDLE, null, NOW, "ok", 1L, 0.0, 0.5, 105.0, 25.0))
+                "battery-1", DeviceState.IDLE, null, NOW, "ok", 1L, 0.0, 0.5, 105.0, 25.0, NOW))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("batteryPercent");
 
         Device device = new Device("battery-1", DeviceType.BATTERY, "zone-a", 12.9, 77.5, true, NOW);
         DeviceStateSnapshot otherSnapshot = new DeviceStateSnapshot(
-                "battery-2", DeviceState.IDLE, null, NOW, "ok", 1L, 0.0, 0.5, 50.0, 25.0);
+                "battery-2", DeviceState.IDLE, null, NOW, "ok", 1L, 0.0, 0.5, 50.0, 25.0, NOW);
 
         assertThatThrownBy(() -> new DeviceRecord(device, otherSnapshot))
                 .isInstanceOf(IllegalArgumentException.class)

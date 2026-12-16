@@ -3,7 +3,7 @@ package com.gridweaver.device;
 import java.time.Instant;
 
 /**
- * Latest backend-owned operational state and baseline simulated telemetry for a device.
+ * Latest backend-owned operational state and validated simulated telemetry for a device.
  */
 public record DeviceStateSnapshot(
         String deviceId,
@@ -15,7 +15,8 @@ public record DeviceStateSnapshot(
         double generationKw,
         double consumptionKw,
         Double batteryPercent,
-        double temperatureC
+        double temperatureC,
+        Instant lastTelemetryAt
 ) {
 
     public DeviceStateSnapshot {
@@ -47,7 +48,35 @@ public record DeviceStateSnapshot(
         if (!Double.isFinite(temperatureC)) {
             throw new IllegalArgumentException("temperatureC must be finite");
         }
+        if (lastTelemetryAt == null) {
+            throw new IllegalArgumentException("lastTelemetryAt must not be null");
+        }
         deviceId = deviceId.trim();
         reason = reason.trim();
+    }
+
+    /**
+     * Returns a snapshot with fresh telemetry while preserving the state-machine-owned fields.
+     */
+    public DeviceStateSnapshot withTelemetry(
+            Instant occurredAt,
+            double generationKw,
+            double consumptionKw,
+            Double batteryPercent,
+            double temperatureC
+    ) {
+        return new DeviceStateSnapshot(
+                deviceId,
+                currentState,
+                previousState,
+                changedAt,
+                reason,
+                stateVersion,
+                generationKw,
+                consumptionKw,
+                batteryPercent,
+                temperatureC,
+                occurredAt
+        );
     }
 }

@@ -64,7 +64,8 @@ public class SeededDeviceCatalog {
                     spec.generationKw(),
                     spec.consumptionKw(),
                     spec.batteryPercent(),
-                    spec.temperatureC()
+                    spec.temperatureC(),
+                    now
             );
             registry.registerIfAbsent(device, status);
         }
