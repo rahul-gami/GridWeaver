@@ -1,6 +1,6 @@
 # GridWeaver API Contract
 
-**Status:** Day 4 draft. All payloads describe the simulated GridWeaver development system; they do not control real electrical infrastructure.
+**Status:** Updated through Day 6. All payloads describe the simulated GridWeaver development system; they do not control real electrical infrastructure.
 
 ## Conventions
 
@@ -37,10 +37,12 @@ Validation and request errors use this envelope:
 | `GET` | `/api/devices` | List registered simulated devices. Supports optional `zoneId` (or `zone`), `type`, `state`, and `search` filters. |
 | `GET` | `/api/devices/{deviceId}` | Device metadata and its latest authoritative status and telemetry snapshot. |
 | `POST` | `/api/telemetry` | Validate and synchronously apply one version-1 simulated device telemetry update. |
+| `POST` | `/api/simulator/start` | Start a bounded virtual-thread workload of simulated telemetry tasks. |
+| `GET` | `/api/simulator/status` | Return current run progress or the latest completed workload measurement. |
 
 ## POST `/api/telemetry`
 
-The Day 4 ingestion path writes telemetry into the in-memory device registry. It does not start a simulator, create a virtual thread, publish to Kafka, or transition a battery state. Those responsibilities remain deliberately scheduled for later phases.
+The telemetry ingestion path writes telemetry into the in-memory device registry. A direct HTTP ingestion request does not start a simulator workload, publish to Kafka, or transition a battery state. The simulator endpoint added on Day 5 schedules separate synthetic events through this same service.
 
 ### Request body (schema version 1)
 
@@ -110,18 +112,54 @@ Example battery update:
 - A mismatched zone, device type/event type, disabled device, or invalid battery percentage combination returns `400` with an actionable `message`.
 - An unregistered `deviceId` returns `404`.
 
-The current Day 4 API intentionally does not claim duplicate-event handling, durable event history, Kafka delivery, or out-of-order reconciliation. Those concerns will be added with the scheduled messaging and state-processing work.
+The telemetry API intentionally does not claim duplicate-event handling, durable event history, Kafka delivery, or out-of-order reconciliation. Those concerns will be added with the scheduled messaging and state-processing work.
 
-## Planned contract surface (not implemented yet)
+## Other planned contract surface (not implemented yet)
 
-These routes are reserved from the master blueprint and are listed to keep frontend/backend planning synchronized. They are not available in the Day 4 application.
+These routes are reserved from the master blueprint and are listed to keep frontend/backend planning synchronized. They are not available in the current application.
 
 | Method | Planned path | Later responsibility |
 | --- | --- | --- |
 | `GET` | `/api/dashboard/summary` | Current generation, consumption, grid stability, and device totals. |
-| `POST` | `/api/simulator/start` | Start a configured simulated scenario. |
 | `POST` | `/api/simulator/stop` | Stop a running simulation safely. |
-| `GET` | `/api/simulator/status` | Simulator configuration and runtime status. |
 | `GET` | `/api/zones` | Zone metrics and balancing status. |
 | `GET` | `/api/events` | Paginated event history. |
 | `GET` | `/api/metrics` | Dashboard and test operational metrics. |
+
+
+## Virtual-thread simulator (Day 5–6)
+
+The simulator runs synthetic telemetry through the same `TelemetryIngestionService` used by the HTTP ingestion endpoint. It uses a Java 21 virtual-thread-per-task executor. The workload updates the existing in-memory simulated device registry; it does not create a persistent device per task and does not connect to physical devices or external networks.
+
+### POST `/api/simulator/start`
+
+Request body is optional. If omitted, the configured default task count is used.
+
+```json
+{
+  "deviceCount": 10000
+}
+```
+
+`deviceCount` must be at least `1` and must not exceed `gridweaver.simulator.max-device-count` (60,000 in the default configuration; 1,000 in the test profile). A second run while one is already running is rejected with `409 Conflict`.
+
+The initial response is a `SimulatorRunResponse` with `status` set to `RUNNING` (a very small run may finish before the response is serialized).
+
+### GET `/api/simulator/status`
+
+The response includes:
+
+- `status`: `IDLE`, `RUNNING`, `COMPLETED`, or `COMPLETED_WITH_ERRORS`.
+- `requestedTasks`, `submittedTasks`, `completedTasks`, and `failedTasks`.
+- `startedAt`, `completedAt`, and `durationMs`.
+- `throughputTasksPerSecond`, `averageTaskLatencyMs`, and `p95TaskLatencyMs`.
+- `javaVersion`, `availableProcessors`, and `maxMemoryBytes`.
+- `workloadDescription` and `dataMode`.
+
+Run the repeatable Day 6 10,000-task measurement from the repository root while the local backend is running:
+
+```bash
+python3 scripts/run-10k-load.py
+```
+
+The script saves the actual API response to `docs/results/simulator-10000-tasks.json`. Performance values must be reported from that generated result, not estimated. See [`PERFORMANCE.md`](./PERFORMANCE.md) for methodology and limitations.

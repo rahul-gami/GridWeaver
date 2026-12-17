@@ -1,3 +1,4 @@
+
 package com.gridweaver.common;
 
 import com.gridweaver.config.CorsConfig;
@@ -28,20 +29,21 @@ class HealthControllerTest {
     private MockMvc mockMvc;
 
     @Test
-    void returnsHealthSummaryWithSimulatedModeAndJava21Runtime() throws Exception {
+    void returnsHealthSummaryWithSimulatedModeAndCurrentJavaRuntime() throws Exception {
         mockMvc.perform(get("/api/health").header("Origin", "http://localhost:5173"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
                 .andExpect(jsonPath("$.status").value("UP"))
                 .andExpect(jsonPath("$.service").value("gridweaver-backend"))
                 .andExpect(jsonPath("$.dataMode").value("SIMULATED"))
-                .andExpect(jsonPath("$.javaVersion", startsWith("21")))
+                .andExpect(jsonPath("$.javaVersion",
+                        startsWith(System.getProperty("java.specification.version"))))
                 .andExpect(jsonPath("$.virtualThreadsEnabled").value(true))
                 .andExpect(jsonPath("$.activeProfiles", hasItem("test")))
                 .andExpect(jsonPath("$.components.backend").value("UP"))
                 .andExpect(jsonPath("$.components.kafka").value("NOT_CONFIGURED"))
                 .andExpect(jsonPath("$.components.websocket").value("NOT_CONFIGURED"))
-                .andExpect(jsonPath("$.components.simulator").value("NOT_STARTED"))
+                .andExpect(jsonPath("$.components.simulator").value("AVAILABLE"))
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
     }
 

@@ -13,6 +13,9 @@
 | 1 | 14 Dec 2026 | 13 Dec 2026 | Workspace audit, Java 21 setup, `PROJECT_PLAN.md`, `DAILY_PROGRESS.md`, backend & frontend workspace init | DONE | `./mvnw test`, `./mvnw package`, `npm run lint`, `npm run build` | `cec59f6` |
 | 2 | 15 Dec 2026 | 14 Dec 2026 | Spring Boot skeleton, `/api/health`, `local`/`test` profiles, CORS/UTC/error handling, first backend tests | DONE | `./mvnw --version`, `./mvnw test` (11/11), `./mvnw package` | `e33a5d2` |
 | 3 | 16 Dec 2026 | 15 Dec 2026 | Device domain model, thread-safe `DeviceRegistry`, seeded 24 simulated solar/battery devices, `/api/devices` endpoints | DONE | `./mvnw test` (21/21), `./mvnw package` | Recorded in Day 3 report (backfilled Day 4) |
+| 4 | 17 Dec 2026 | Present in supplied snapshot | Telemetry DTO validation, ingestion service, `/api/telemetry`, API contract | SOURCE PRESENT; verification not re-run | Verification pending in this packaging environment | Not confirmed |
+| 5 | 18 Dec 2026 | 17 Dec 2026 | Java 21 virtual-thread executor, configurable simulator API, small concurrency proof | IMPLEMENTED; verification pending | Maven test execution blocked here because Maven Wrapper distribution download failed | Not committed |
+| 6 | 19 Dec 2026 | 17 Dec 2026 | 10,000-task workload runner, measurement response, Week 1 performance notes | IMPLEMENTED; target-host run pending | Run `python3 scripts/run-10k-load.py` after starting local backend | Not committed |
 
 ---
 
@@ -64,3 +67,37 @@
   - `./mvnw test`: `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0` across 9 test classes.
   - `./mvnw package`: `BUILD SUCCESS` (`Tests run: 21, Failures: 0, Errors: 0, Skipped: 0`).
 - **Next task (Day 4 — 17 Dec):** Telemetry DTOs, validation, ingestion service, and API contract draft (`docs/API.md`).
+
+
+### Day 4 — Telemetry Ingestion (Found in Supplied Snapshot)
+- **Planned slot:** 17 December 2026
+- **Source audit finding:** The supplied ZIP already contains `TelemetryIngestionRequest`, `TelemetryEventType`, `TelemetryIngestionResponse`, `TelemetryIngestionService`, `TelemetryController`, corresponding tests, and the Day 4 API contract in `docs/API.md`.
+- **Behavior present:** Validates version-1 solar/battery telemetry, checks device/zone/type compatibility, and updates telemetry fields in the in-memory registry while preserving state-machine-owned state fields.
+- **Verification status:** The prior progress log did not contain a Day 4 completion entry. The current packaging environment could not download the Maven Wrapper distribution, so Day 4 tests were not re-run here. Treat its verification as pending until `./mvnw test` passes on the developer machine.
+
+### Day 5 — Virtual-Thread Execution & Configurable Simulator
+- **Planned slot:** 18 December 2026 (implemented in this preparation session on 17 December 2026)
+- **Implemented:**
+  - Added `VirtualThreadConfig` with a dedicated `Executors.newVirtualThreadPerTaskExecutor()` bean for simulated device work.
+  - Added `POST /api/simulator/start` with an optional `deviceCount` request field. Omitted values use `gridweaver.simulator.default-device-count`; the runtime validates against `gridweaver.simulator.max-device-count`.
+  - Added `GET /api/simulator/status` for current progress and final measurements.
+  - Each task executes a short simulated I/O wait and sends one synthetic version-1 telemetry event through the existing `TelemetryIngestionService`.
+  - Added conflict handling when a second workload is requested while one is running, plus explicit simulator availability in `/api/health`.
+  - Added `VirtualThreadConfigTest` and a 100-task `SimulatorIntegrationTest` as the small-scale proof.
+- **Verification:** Not run in this packaging environment. `./mvnw test` stopped because the wrapper could not download Maven 3.10.0 from Maven Central (`wget: Failed to fetch ...`). No test pass is claimed for this new code yet.
+
+### Day 6 — 10,000-Task Workload & Week 1 Notes
+- **Planned slot:** 19 December 2026 (implemented in this preparation session on 17 December 2026)
+- **Implemented:**
+  - Added task counters, failure counts, elapsed duration, throughput, average task latency, p95 task latency, Java version, processor count, and maximum JVM heap to simulator status.
+  - Added `scripts/run-10k-load.py` to launch a 10,000-task run, poll until completion, print the measured response, and save the JSON result under `docs/results/`.
+  - Added `docs/PERFORMANCE.md` with execution methodology, Week 1 technical notes, interpretation guidance, and explicit benchmark limitations.
+  - Updated README and API documentation through the Day 6 implementation scope.
+- **Measurement status:** No 10,000-task performance numbers are recorded yet. The backend could not be built/launched in this environment because Maven Wrapper distribution download failed. Run the script on the target Mac and retain its generated JSON before claiming the Day 6 load measurement as verified.
+
+---
+
+## Packaging Verification Notes (17 Dec 2026)
+- Source-level changes and documentation were prepared in the supplied repository snapshot.
+- Backend tests were attempted with `backend/./mvnw test`; execution was blocked before Maven started because Maven 3.10.0 could not be downloaded from Maven Central in this environment.
+- The 10,000-task load was not executed here. The included script is the repeatable target-host measurement path.

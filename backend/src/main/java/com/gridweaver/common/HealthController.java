@@ -55,7 +55,7 @@ public class HealthController {
         components.put("backend", overallStatus);
         components.put("kafka", "NOT_CONFIGURED");
         components.put("websocket", "NOT_CONFIGURED");
-        components.put("simulator", "NOT_STARTED");
+        components.put("simulator", "AVAILABLE");
 
         return new HealthResponse(
                 overallStatus,

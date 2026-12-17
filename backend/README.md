@@ -28,4 +28,8 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 - `GET /actuator/health` — Spring Boot Actuator health probe (`health,info` exposed only).
 - `GET /api/devices` — List seeded/registered simulated devices with optional `zoneId` (or `zone`), `type`, `state`, and `search` filters.
 - `GET /api/devices/{deviceId}` — Fetch device metadata and latest backend-owned status snapshot.
-- `POST /api/telemetry` — Validate and synchronously apply a version-1 simulated solar or battery telemetry update. See [`../docs/API.md`](../docs/API.md) for the request/response contract and validation rules.
+- `POST /api/telemetry` — Validate and synchronously apply a version-1 simulated solar or battery telemetry update.
+- `POST /api/simulator/start` — Start a bounded virtual-thread workload of simulated telemetry events.
+- `GET /api/simulator/status` — Read simulator progress and measured throughput/latency.
+
+See [`../docs/API.md`](../docs/API.md) and [`../docs/PERFORMANCE.md`](../docs/PERFORMANCE.md) for contracts, measurement steps, and limitations.
