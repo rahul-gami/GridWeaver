@@ -2,7 +2,7 @@
 
 - **Project:** GridWeaver — Virtual Thread IoT Microgrid State Engine
 - **Author / Intern:** Rahul Kumar Gami (Associate L1 Intern, Java Development — Infotact)
-- **Repository:** `https://github.com/rahulkumargami/GridWeaver.git` (Branch: `main`)
+- **Repository:** `https://github.com/rahul-gami/GridWeaver.git` (Branch: `main`)
 - **Development Window:** 14 December 2026 – 8 January 2027 (Feature Freeze)
 - **Buffer & Final Delivery:** 9 January 2027 – 14 January 2027 (Official Project End Date)
 - **Mid-Project Review:** Target window after Week 2 (exact company date pending confirmation from Infotact)

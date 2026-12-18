@@ -11,18 +11,19 @@ The long-term goal is to build a microgrid state engine that can process concurr
 
 The roadmap describes future capabilities; the implementation status below is limited to code present in this repository.
 
-## Progress Through Day 6
+## Progress Through Day 7
 
 | Day | Focus | Current status |
 |---|---|---|
 | 1 | Repository audit, Java 21 setup, backend/frontend initialization, project plan | Implemented; original log records successful checks |
 | 2 | Spring Boot foundation, health API, profiles, error handling and tests | Implemented; original log records 11 passing tests |
 | 3 | Device domain, thread-safe registry, 24 seeded devices and device APIs | Implemented; original log records 21 passing tests |
-| 4 | Telemetry DTO validation, ingestion service and API contract | Present in supplied source snapshot; original daily log needs reconciliation |
-| 5 | Explicit virtual-thread-per-task executor, configurable workload endpoint and small concurrency test | Implemented; verification pending in this build environment |
+| 4 | Telemetry DTO validation, ingestion service and API contract | Implemented and committed; test run to be confirmed on the developer machine |
+| 5 | Explicit virtual-thread-per-task executor, configurable workload endpoint and small concurrency test | Implemented and committed; test run to be confirmed on the developer machine |
 | 6 | 10,000-task load-run workflow, measurement response and Week 1 notes | Implemented; actual 10,000-task measurement must be run on the target Mac |
+| 7 | Stabilization: peak-concurrency measurement, run-lifecycle fixes, bounded latency histogram, hardened load script, docs and Week 1 checkpoint | Prepared; `./mvnw test` and the 10,000-task measurement still to be run on the developer machine |
 
-See [`DAILY_PROGRESS.md`](./DAILY_PROGRESS.md), [`PROJECT_PLAN.md`](./PROJECT_PLAN.md), and [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md).
+See [`DAILY_PROGRESS.md`](./DAILY_PROGRESS.md), [`PROJECT_PLAN.md`](./PROJECT_PLAN.md), [`docs/WEEK1_CHECKPOINT.md`](./docs/WEEK1_CHECKPOINT.md) and [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md).
 
 ## Implemented Backend APIs
 
@@ -34,8 +35,8 @@ Base path: `/api`
 | GET | `/api/devices` | List simulated devices; supports zone, type, state and search filters |
 | GET | `/api/devices/{deviceId}` | Device metadata and latest authoritative snapshot |
 | POST | `/api/telemetry` | Validate and apply one simulated solar/battery telemetry event |
-| POST | `/api/simulator/start` | Start a bounded virtual-thread telemetry workload; optional `deviceCount` |
-| GET | `/api/simulator/status` | Read current run progress or completed workload measurements |
+| POST | `/api/simulator/start` | Start a bounded virtual-thread telemetry workload; optional `deviceCount` and `simulatedIoDelayMs` |
+| GET | `/api/simulator/status` | Read run progress or the final measurement: counters, throughput, latency percentiles, **peak concurrent tasks** |
 
 The simulator uses the same telemetry validation and in-memory registry update path as `POST /api/telemetry`. Each workload task is executed by a Java virtual thread and applies one synthetic telemetry event to one of the registered simulated devices. It does not perform real network or device I/O.
 
@@ -66,6 +67,8 @@ GridWeaver/
 ├── docs/
 │   ├── API.md
 │   ├── PERFORMANCE.md
+│   ├── TESTING.md
+│   ├── WEEK1_CHECKPOINT.md
 │   └── results/
 ├── scripts/
 │   └── run-10k-load.py
@@ -110,13 +113,15 @@ Keep the backend running with the `local` profile, then from the repository root
 python3 scripts/run-10k-load.py
 ```
 
-The script starts a 10,000-task run, polls until completion, prints the measured response, and writes the result to `docs/results/simulator-10000-tasks.json`. To choose another bounded workload:
+The script checks the backend, starts a 10,000-task run (each task waits 1000 ms so the tasks genuinely overlap), polls until completion (with an overall timeout), prints the measured response and writes it, together with the run parameters and client host details, to `docs/results/simulator-10000-tasks.json`. Other workloads:
 
 ```bash
-GRIDWEAVER_TASKS=5000 python3 scripts/run-10k-load.py
+python3 scripts/run-10k-load.py --tasks 5000 --delay-ms 0
+python3 scripts/run-10k-load.py --tasks 50000            # the Day 12 audit attempt
+python3 scripts/run-10k-load.py --help
 ```
 
-The configured maximum is 60,000 tasks in the default configuration. Test profile limits are lower.
+The configured maximum is 60,000 tasks in the default configuration. Test profile limits are lower. The script exits non-zero unless the run is `COMPLETED` with zero failed tasks.
 
 ## Verification Commands
 
@@ -130,7 +135,7 @@ npm run lint
 npm run build
 ```
 
-A workload result is not a benchmark claim until the script has completed successfully on the target machine and its JSON output has been retained.
+A workload result is not a benchmark claim until the script has completed successfully on the target machine and its JSON output has been retained. See [`docs/TESTING.md`](./docs/TESTING.md) for the test inventory and known gaps.
 
 ## Planned Roadmap
 
@@ -150,4 +155,4 @@ A workload result is not a benchmark claim until the script has completed succes
 
 ---
 
-*Progress summary updated for the Day 5–6 implementation. Test and 10,000-task measurement status is explicitly recorded in the daily log and performance notes.*
+*Progress summary updated for Day 7 (Week 1 checkpoint). Test and 10,000-task measurement status is explicitly recorded in the daily log and performance notes.*

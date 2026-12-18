@@ -1,6 +1,6 @@
 # GridWeaver API Contract
 
-**Status:** Updated through Day 6. All payloads describe the simulated GridWeaver development system; they do not control real electrical infrastructure.
+**Status:** Updated through Day 7. All payloads describe the simulated GridWeaver development system; they do not control real electrical infrastructure.
 
 ## Conventions
 
@@ -127,39 +127,62 @@ These routes are reserved from the master blueprint and are listed to keep front
 | `GET` | `/api/metrics` | Dashboard and test operational metrics. |
 
 
-## Virtual-thread simulator (Day 5–6)
+## Virtual-thread simulator (Day 5–7)
 
 The simulator runs synthetic telemetry through the same `TelemetryIngestionService` used by the HTTP ingestion endpoint. It uses a Java 21 virtual-thread-per-task executor. The workload updates the existing in-memory simulated device registry; it does not create a persistent device per task and does not connect to physical devices or external networks.
 
+Only one run can be active at a time. A run always ends in exactly one final status, even when a task throws an `Error` or the executor refuses work, so a broken run can never keep the simulator locked.
+
 ### POST `/api/simulator/start`
 
-Request body is optional. If omitted, the configured default task count is used.
+The request body is optional. Every field is optional; omitted fields use the defaults shown.
 
 ```json
 {
-  "deviceCount": 10000
+  "deviceCount": 10000,
+  "simulatedIoDelayMs": 1000
 }
 ```
 
-`deviceCount` must be at least `1` and must not exceed `gridweaver.simulator.max-device-count` (60,000 in the default configuration; 1,000 in the test profile). A second run while one is already running is rejected with `409 Conflict`.
+| Field | Type | Default | Rules |
+| --- | --- | --- | --- |
+| `deviceCount` | integer | `gridweaver.simulator.default-device-count` (25) | 1 to 60,000, and not above `gridweaver.simulator.max-device-count` (60,000 in the default configuration, 1,000 in the test profile). One virtual-thread task is started per count. |
+| `simulatedIoDelayMs` | integer | `1` | 0 to 5,000. How long each task waits before applying its event. Use a longer delay (for example 1000) when you want the tasks to genuinely overlap, so `peakConcurrentTasks` demonstrates real concurrency. |
 
 The initial response is a `SimulatorRunResponse` with `status` set to `RUNNING` (a very small run may finish before the response is serialized).
 
+| HTTP status | When |
+| --- | --- |
+| `200 OK` | The run was accepted. |
+| `400 Bad Request` | A field is out of range, `deviceCount` exceeds the configured maximum, or the JSON is malformed. |
+| `409 Conflict` | A run is already `RUNNING`, or no simulated devices are registered (device seeding is disabled). |
+| `500 Internal Server Error` | The run could not be scheduled on the executor (a server-side fault, not a client conflict). |
+
 ### GET `/api/simulator/status`
 
-The response includes:
+Returns the current run, or the most recent finished run. Before the first run, `status` is `IDLE`.
 
-- `status`: `IDLE`, `RUNNING`, `COMPLETED`, or `COMPLETED_WITH_ERRORS`.
-- `requestedTasks`, `submittedTasks`, `completedTasks`, and `failedTasks`.
-- `startedAt`, `completedAt`, and `durationMs`.
-- `throughputTasksPerSecond`, `averageTaskLatencyMs`, and `p95TaskLatencyMs`.
-- `javaVersion`, `availableProcessors`, and `maxMemoryBytes`.
-- `workloadDescription` and `dataMode`.
+| Field | Meaning |
+| --- | --- |
+| `status` | `IDLE`, `RUNNING`, `COMPLETED`, `COMPLETED_WITH_ERRORS` (some tasks failed validation), or `FAILED` (the run itself broke; see `errorMessage`). |
+| `requestedTasks`, `submittedTasks`, `completedTasks`, `failedTasks` | Task counters. |
+| `peakConcurrentTasks` | Highest number of tasks executing at the same moment during the run. This is the evidence for the concurrency claim. |
+| `simulatedIoDelayMs` | The per-task delay that was used. |
+| `startedAt`, `completedAt`, `durationMs` | Timing. `completedAt` is `null` while `RUNNING`. |
+| `throughputTasksPerSecond` | Completed tasks divided by duration. |
+| `averageTaskLatencyMs`, `p95TaskLatencyMs`, `p99TaskLatencyMs`, `maxTaskLatencyMs` | Per-task latency including the simulated delay. Average and maximum are exact; p95 and p99 come from a fixed-memory histogram and are accurate to about 3% (they never under-report). |
+| `javaVersion`, `availableProcessors`, `maxMemoryBytes` | Host details needed to interpret the numbers. |
+| `errorMessage` | Set only when `status` is `FAILED`. |
+| `workloadDescription`, `dataMode` | Plain-language workload summary and `SIMULATED` marker. |
 
-Run the repeatable Day 6 10,000-task measurement from the repository root while the local backend is running:
+`status`, `completedAt` and `errorMessage` are read together from one immutable snapshot, so a client never sees a finished timestamp next to a `RUNNING` status.
+
+Run the repeatable measurement from the repository root while the local backend is running:
 
 ```bash
-python3 scripts/run-10k-load.py
+python3 scripts/run-10k-load.py                          # 10,000 tasks, 1000 ms delay
+python3 scripts/run-10k-load.py --tasks 50000            # Day 12 audit attempt
+python3 scripts/run-10k-load.py --tasks 5000 --delay-ms 0
 ```
 
-The script saves the actual API response to `docs/results/simulator-10000-tasks.json`. Performance values must be reported from that generated result, not estimated. See [`PERFORMANCE.md`](./PERFORMANCE.md) for methodology and limitations.
+The script saves the actual API response, the parameters and the client host details to `docs/results/simulator-<tasks>-tasks.json`. Performance values must be reported from that generated result, not estimated. See [`PERFORMANCE.md`](./PERFORMANCE.md) for methodology and limitations.

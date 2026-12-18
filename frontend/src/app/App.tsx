@@ -1,14 +1,14 @@
 import L from 'leaflet';
 
 /**
- * Day 1 workspace initialization view for GridWeaver.
+ * Workspace placeholder view for GridWeaver (live map arrives in the Day 13 frontend phase).
  * Live map, device telemetry, and WebSocket streams will connect in scheduled phases.
  */
 function App() {
   return (
     <main className="gw-shell">
       <section className="gw-card" aria-labelledby="gw-workspace-title">
-        <span className="gw-badge">SIMULATED ENVIRONMENT · DAY 1 WORKSPACE</span>
+        <span className="gw-badge">SIMULATED ENVIRONMENT · WORKSPACE</span>
         <h1 id="gw-workspace-title" className="gw-title">
           GridWeaver Microgrid Command Center
         </h1>

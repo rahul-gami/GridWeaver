@@ -12,10 +12,11 @@
 |---|---|---|---|---|---|---|
 | 1 | 14 Dec 2026 | 13 Dec 2026 | Workspace audit, Java 21 setup, `PROJECT_PLAN.md`, `DAILY_PROGRESS.md`, backend & frontend workspace init | DONE | `./mvnw test`, `./mvnw package`, `npm run lint`, `npm run build` | `cec59f6` |
 | 2 | 15 Dec 2026 | 14 Dec 2026 | Spring Boot skeleton, `/api/health`, `local`/`test` profiles, CORS/UTC/error handling, first backend tests | DONE | `./mvnw --version`, `./mvnw test` (11/11), `./mvnw package` | `e33a5d2` |
-| 3 | 16 Dec 2026 | 15 Dec 2026 | Device domain model, thread-safe `DeviceRegistry`, seeded 24 simulated solar/battery devices, `/api/devices` endpoints | DONE | `./mvnw test` (21/21), `./mvnw package` | Recorded in Day 3 report (backfilled Day 4) |
-| 4 | 17 Dec 2026 | Present in supplied snapshot | Telemetry DTO validation, ingestion service, `/api/telemetry`, API contract | SOURCE PRESENT; verification not re-run | Verification pending in this packaging environment | Not confirmed |
-| 5 | 18 Dec 2026 | 17 Dec 2026 | Java 21 virtual-thread executor, configurable simulator API, small concurrency proof | IMPLEMENTED; verification pending | Maven test execution blocked here because Maven Wrapper distribution download failed | Not committed |
-| 6 | 19 Dec 2026 | 17 Dec 2026 | 10,000-task workload runner, measurement response, Week 1 performance notes | IMPLEMENTED; target-host run pending | Run `python3 scripts/run-10k-load.py` after starting local backend | Not committed |
+| 3 | 16 Dec 2026 | 15 Dec 2026 | Device domain model, thread-safe `DeviceRegistry`, seeded 24 simulated solar/battery devices, `/api/devices` endpoints | DONE | `./mvnw test` (21/21), `./mvnw package` | `ffaa9a0` |
+| 4 | 17 Dec 2026 | 16 Dec 2026 | Telemetry DTO validation, ingestion service, `/api/telemetry`, API contract | IMPLEMENTED; verification pending | 8 tests present; `./mvnw test` not yet confirmed on the developer machine | `b421e4e` (message: "Initial commit") |
+| 5 | 18 Dec 2026 | 17 Dec 2026 | Java 21 virtual-thread executor, configurable simulator API, small concurrency proof | IMPLEMENTED; verification pending | Maven test execution was blocked in the packaging environment (Maven Wrapper download failed); not yet confirmed on the developer machine | `d05b2a0` |
+| 6 | 19 Dec 2026 | 17 Dec 2026 | 10,000-task workload runner, measurement response, Week 1 performance notes | IMPLEMENTED; target-host run pending | Run `python3 scripts/run-10k-load.py` after starting local backend; `docs/results/` is still empty | `d05b2a0` |
+| 7 | 20 Dec 2026 | 18 Dec 2026 | Stabilization: peak-concurrency measurement, run-lifecycle fixes, bounded latency histogram, script hardening, test-profile fix, documentation and Week 1 checkpoint | PREPARED; verification pending on developer machine | Partial: see Day 7 entry. `./mvnw test` and the 10,000-task run still to be done | Not committed |
 
 ---
 
@@ -73,10 +74,12 @@
 - **Planned slot:** 17 December 2026
 - **Source audit finding:** The supplied ZIP already contains `TelemetryIngestionRequest`, `TelemetryEventType`, `TelemetryIngestionResponse`, `TelemetryIngestionService`, `TelemetryController`, corresponding tests, and the Day 4 API contract in `docs/API.md`.
 - **Behavior present:** Validates version-1 solar/battery telemetry, checks device/zone/type compatibility, and updates telemetry fields in the in-memory registry while preserving state-machine-owned state fields.
+- **Commit (reconciled on Day 7):** `b421e4e`, pushed to `origin/main`, with the non-descriptive message "Initial commit".
 - **Verification status:** The prior progress log did not contain a Day 4 completion entry. The current packaging environment could not download the Maven Wrapper distribution, so Day 4 tests were not re-run here. Treat its verification as pending until `./mvnw test` passes on the developer machine.
 
 ### Day 5 — Virtual-Thread Execution & Configurable Simulator
-- **Planned slot:** 18 December 2026 (implemented in this preparation session on 17 December 2026)
+- **Planned slot:** 18 December 2026 (implemented on 17 December 2026)
+- **Commit (reconciled on Day 7):** `d05b2a0`, pushed to `origin/main` together with Day 6.
 - **Implemented:**
   - Added `VirtualThreadConfig` with a dedicated `Executors.newVirtualThreadPerTaskExecutor()` bean for simulated device work.
   - Added `POST /api/simulator/start` with an optional `deviceCount` request field. Omitted values use `gridweaver.simulator.default-device-count`; the runtime validates against `gridweaver.simulator.max-device-count`.
@@ -87,7 +90,8 @@
 - **Verification:** Not run in this packaging environment. `./mvnw test` stopped because the wrapper could not download Maven 3.10.0 from Maven Central (`wget: Failed to fetch ...`). No test pass is claimed for this new code yet.
 
 ### Day 6 — 10,000-Task Workload & Week 1 Notes
-- **Planned slot:** 19 December 2026 (implemented in this preparation session on 17 December 2026)
+- **Planned slot:** 19 December 2026 (implemented on 17 December 2026)
+- **Commit (reconciled on Day 7):** `d05b2a0`.
 - **Implemented:**
   - Added task counters, failure counts, elapsed duration, throughput, average task latency, p95 task latency, Java version, processor count, and maximum JVM heap to simulator status.
   - Added `scripts/run-10k-load.py` to launch a 10,000-task run, poll until completion, print the measured response, and save the JSON result under `docs/results/`.
@@ -97,7 +101,30 @@
 
 ---
 
-## Packaging Verification Notes (17 Dec 2026)
-- Source-level changes and documentation were prepared in the supplied repository snapshot.
-- Backend tests were attempted with `backend/./mvnw test`; execution was blocked before Maven started because Maven 3.10.0 could not be downloaded from Maven Central in this environment.
-- The 10,000-task load was not executed here. The included script is the repeatable target-host measurement path.
+### Day 7 — Stabilization, Bug Fixes, Documentation & Week 1 Checkpoint
+- **Planned slot:** 20 December 2026 (executed 18 December 2026)
+- **Assigned task:** Stabilization, bug fixes, documentation, and Week 1 checkpoint.
+- **Completed:**
+  - **Concurrency evidence (R1):** the simulator now counts tasks in flight and reports `peakConcurrentTasks`; a new optional `simulatedIoDelayMs` (0–5,000 ms, default 1) lets tasks genuinely overlap.
+  - **Run lifecycle fixes:** a task `Error` or a scheduling failure now ends the run as `FAILED` (with `errorMessage`) instead of leaving it `RUNNING` forever and blocking every later run; status, completion time and error are published as one immutable outcome; scheduling failures surface as HTTP `500` rather than the client-conflict `409`.
+  - **Measurement overhead:** replaced the unbounded latency queue (copied and sorted on every poll) with a fixed-memory `LatencyHistogram`; added `p99TaskLatencyMs` and `maxTaskLatencyMs` to the status response.
+  - **Load script:** `scripts/run-10k-load.py` rewritten with CLI/env options, health pre-check, overall timeout, `FAILED` handling, HTTP error details, client host details and a concurrency note in its output.
+  - **Repository hygiene:** moved `application-test.yml` from `src/main/resources` to `src/test/resources` (it was shipped inside the jar); removed the one-off `APPLY_CHANGES.md`; corrected the repository URL in `PROJECT_PLAN.md`; removed the stale "Day 1" label from the frontend placeholder; reconciled this log with git (Days 3–6 commit hashes, Days 4–6 are committed and pushed).
+  - **Tests added:** `LatencyHistogramTest` (6), `SimulatorServiceTest` (10), and `SimulatorIntegrationTest` extended from 2 to 5 tests.
+  - **Documentation:** updated `README.md`, `backend/README.md`, `docs/API.md`, `docs/PERFORMANCE.md`; added `docs/TESTING.md` and `docs/WEEK1_CHECKPOINT.md`.
+- **Verification (what was and was not run):**
+  - Frontend: `npm run lint` and `npm run build` passed in the preparation environment.
+  - The real simulator, histogram, registry and ingestion classes were compiled with `javac` 21 and exercised by a behavioural harness (lifecycle, failure paths, 10,000- and 50,000-task runs). `LatencyHistogramTest` and `SimulatorServiceTest` (16 tests) were executed with lightweight stand-ins for JUnit/AssertJ: 16 of 16 passed.
+  - `scripts/run-10k-load.py` was exercised against a scripted fake backend (success, `FAILED`, timeout, `409`, unreachable backend, invalid arguments).
+  - **Not run:** `./mvnw test` / `./mvnw package` with real Spring Boot, JUnit and AssertJ (Maven Central unreachable in the preparation environment). `SimulatorIntegrationTest` has therefore not been executed, only syntax-checked.
+  - **Not run:** the official 10,000-task measurement against the running backend. `docs/results/` is still empty; no performance numbers are claimed as official.
+- **Open items / notes:**
+  - On the developer machine: `./mvnw test`, `./mvnw package`, start the backend, run `python3 scripts/run-10k-load.py`, review `docs/results/simulator-10000-tasks.json`, fill the results table in `docs/PERFORMANCE.md`, then commit.
+  - Deferred by design: duplicate/out-of-order telemetry handling (Kafka phase, Day 18); live simulator status in `/api/health`; confirmation of the Infotact mid-project review date and non-working days.
+- **Next task (Day 8 — 21 Dec):** Battery state model and Spring State Machine configuration.
+
+---
+
+## Verification Notes
+- Backend tests could not be executed in the packaging/preparation environments because Maven Central was unreachable (Maven Wrapper distribution download failed). Test counts recorded for Days 1–3 come from the original developer-machine runs.
+- No performance figure in this repository is an official measurement until `docs/results/simulator-10000-tasks.json` exists and has been reviewed.

@@ -15,26 +15,35 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
  * Runs bounded simulated telemetry workloads using one Java virtual thread per task.
  * Every task goes through the same validation and registry update path as POST /api/telemetry.
+ *
+ * <p>Run lifecycle: a run is {@code RUNNING} until it publishes an immutable {@link Outcome}. The outcome is
+ * always published (even when a task throws an {@link Error} or scheduling fails), so a run can never stay
+ * {@code RUNNING} forever and block later runs.</p>
  */
 @Service
 public class SimulatorService {
 
+    static final int DEFAULT_IO_DELAY_MS = 1;
+    static final int ABSOLUTE_MAX_TASKS = 60_000;
+    static final int ABSOLUTE_MAX_IO_DELAY_MS = 5_000;
+
     private static final Logger log = LoggerFactory.getLogger(SimulatorService.class);
     private static final String WORKLOAD_DESCRIPTION =
-            "One virtual thread per simulated telemetry event; each task applies one validated event " +
-            "to the in-memory device registry. No real device or network I/O is performed.";
+            "One virtual thread per simulated telemetry event; each task waits for the configured simulated "
+                    + "I/O delay, then applies one validated event to the in-memory device registry. "
+                    + "No real device or network I/O is performed.";
 
     private final DeviceRegistry registry;
     private final TelemetryIngestionService ingestionService;
@@ -59,16 +68,25 @@ public class SimulatorService {
     }
 
     public synchronized SimulatorRunResponse start(SimulatorRunRequest request) {
-        if (currentRun != null && currentRun.completedAt == null) {
-            throw new IllegalStateException("A simulator workload is already running: " + currentRun.runId);
+        RunContext previous = currentRun;
+        if (previous != null && previous.outcome == null) {
+            throw new IllegalStateException("A simulator workload is already running: " + previous.runId);
         }
 
         int requestedTasks = request == null || request.deviceCount() == null
                 ? properties.simulator().defaultDeviceCount()
                 : request.deviceCount();
-        int maximum = Math.min(properties.simulator().maxDeviceCount(), 60_000);
+        int maximum = Math.min(properties.simulator().maxDeviceCount(), ABSOLUTE_MAX_TASKS);
         if (requestedTasks < 1 || requestedTasks > maximum) {
             throw new IllegalArgumentException("deviceCount must be between 1 and " + maximum);
+        }
+
+        int ioDelayMs = request == null || request.simulatedIoDelayMs() == null
+                ? DEFAULT_IO_DELAY_MS
+                : request.simulatedIoDelayMs();
+        if (ioDelayMs < 0 || ioDelayMs > ABSOLUTE_MAX_IO_DELAY_MS) {
+            throw new IllegalArgumentException(
+                    "simulatedIoDelayMs must be between 0 and " + ABSOLUTE_MAX_IO_DELAY_MS);
         }
 
         List<DeviceRecord> devices = registry.findAll(null, null, null, null);
@@ -76,10 +94,18 @@ public class SimulatorService {
             throw new IllegalStateException("No simulated devices are registered; enable device seeding first");
         }
 
-        RunContext run = new RunContext(UUID.randomUUID().toString(), requestedTasks, Instant.now(clock));
+        RunContext run = new RunContext(
+                UUID.randomUUID().toString(), requestedTasks, ioDelayMs, Instant.now(clock));
         currentRun = run;
-        CompletableFuture.runAsync(() -> execute(run, devices), virtualThreadExecutor);
-        log.info("Started simulated workload {} with {} virtual-thread tasks", run.runId, requestedTasks);
+        try {
+            CompletableFuture.runAsync(() -> execute(run, devices), virtualThreadExecutor);
+        } catch (RuntimeException schedulingFailure) {
+            finish(run, schedulingFailure);
+            // A server-side problem, not a client conflict: do not let it be reported as HTTP 409.
+            throw new RejectedExecutionException("Could not schedule the simulator workload", schedulingFailure);
+        }
+        log.info("Started simulated workload {} with {} virtual-thread tasks (simulated I/O delay {} ms)",
+                run.runId, requestedTasks, ioDelayMs);
         return toResponse(run);
     }
 
@@ -89,25 +115,68 @@ public class SimulatorService {
     }
 
     private void execute(RunContext run, List<DeviceRecord> devices) {
-        List<CompletableFuture<Void>> tasks = new ArrayList<>(run.requestedTasks);
-        for (int index = 0; index < run.requestedTasks; index++) {
-            final int taskIndex = index;
-            tasks.add(CompletableFuture.runAsync(() -> executeOne(run, devices, taskIndex), virtualThreadExecutor));
-            run.submitted.increment();
+        Throwable failure = null;
+        try {
+            List<CompletableFuture<Void>> tasks = new ArrayList<>(run.requestedTasks);
+            try {
+                for (int index = 0; index < run.requestedTasks; index++) {
+                    final int taskIndex = index;
+                    tasks.add(CompletableFuture.runAsync(
+                            () -> executeOne(run, devices, taskIndex), virtualThreadExecutor));
+                    run.submitted.increment();
+                }
+            } catch (Throwable submissionFailure) {
+                failure = submissionFailure;
+            }
+            try {
+                // Always wait for tasks that were already submitted, even if submission stopped early.
+                CompletableFuture.allOf(tasks.toArray(CompletableFuture[]::new)).join();
+            } catch (Throwable taskFailure) {
+                if (failure == null) {
+                    failure = taskFailure;
+                }
+            }
+        } catch (Throwable unexpected) {
+            if (failure == null) {
+                failure = unexpected;
+            }
+        } finally {
+            finish(run, failure);
         }
-        CompletableFuture.allOf(tasks.toArray(CompletableFuture[]::new)).join();
-        run.completedNanos = System.nanoTime();
-        run.completedAt = Instant.now(clock);
-        run.status = run.failed.sum() == 0 ? "COMPLETED" : "COMPLETED_WITH_ERRORS";
-        log.info("Finished simulated workload {}: completed={}, failed={}, durationMs={}",
-                run.runId, run.completed.sum(), run.failed.sum(), durationMillis(run));
+    }
+
+    /** Publishes the final outcome exactly once. After this call a new run may start. */
+    private void finish(RunContext run, Throwable failure) {
+        if (run.outcome != null) {
+            return;
+        }
+        String status;
+        String errorMessage = null;
+        if (failure != null) {
+            status = "FAILED";
+            Throwable root = failure instanceof java.util.concurrent.CompletionException && failure.getCause() != null
+                    ? failure.getCause()
+                    : failure;
+            errorMessage = root.getClass().getSimpleName() + ": " + root.getMessage();
+            log.error("Simulated workload {} failed", run.runId, root);
+        } else {
+            status = run.failed.sum() == 0 ? "COMPLETED" : "COMPLETED_WITH_ERRORS";
+        }
+        run.outcome = new Outcome(status, Instant.now(clock), System.nanoTime(), errorMessage);
+        log.info("Finished simulated workload {}: status={}, completed={}, failed={}, peakConcurrent={}, durationMs={}",
+                run.runId, status, run.completed.sum(), run.failed.sum(), run.peakConcurrent.get(),
+                durationMillis(run));
     }
 
     private void executeOne(RunContext run, List<DeviceRecord> devices, int taskIndex) {
         long startedNanos = System.nanoTime();
+        int inFlight = run.inFlight.incrementAndGet();
+        run.peakConcurrent.accumulateAndGet(inFlight, Math::max);
         try {
-            // A short wait models an I/O-bound sensor reporting interval without external I/O.
-            TimeUnit.MILLISECONDS.sleep(1);
+            // A wait models an I/O-bound sensor reporting interval without any external I/O.
+            if (run.ioDelayMs > 0) {
+                TimeUnit.MILLISECONDS.sleep(run.ioDelayMs);
+            }
             DeviceRecord target = devices.get(taskIndex % devices.size());
             boolean battery = target.device().deviceType() == DeviceType.BATTERY;
             Instant occurredAt = Instant.now(clock);
@@ -136,7 +205,8 @@ public class SimulatorService {
             log.warn("Simulated telemetry task {} failed in run {}: {}", taskIndex, run.runId,
                     exception.getMessage());
         } finally {
-            run.latenciesNanos.add(System.nanoTime() - startedNanos);
+            run.inFlight.decrementAndGet();
+            run.latencies.record(System.nanoTime() - startedNanos);
         }
     }
 
@@ -145,64 +215,79 @@ public class SimulatorService {
                 properties.environmentMode(), null, "IDLE", 0, 0, 0, 0,
                 null, null, 0, 0.0, 0.0, 0.0,
                 Runtime.version().toString(), Runtime.getRuntime().availableProcessors(),
-                Runtime.getRuntime().maxMemory(), WORKLOAD_DESCRIPTION
+                Runtime.getRuntime().maxMemory(), WORKLOAD_DESCRIPTION,
+                0.0, 0.0, 0, DEFAULT_IO_DELAY_MS, null
         );
     }
 
     private SimulatorRunResponse toResponse(RunContext run) {
-        long durationMs = durationMillis(run);
+        // Read the outcome once so status, completion time and error always belong together.
+        Outcome outcome = run.outcome;
+        long durationMs = durationMillis(run, outcome);
         long completed = run.completed.sum();
         long failed = run.failed.sum();
-        long latencyCount = run.latenciesNanos.size();
-        double averageLatencyMs = latencyCount == 0 ? 0.0
-                : run.latenciesNanos.stream().mapToLong(Long::longValue).average().orElse(0.0) / 1_000_000.0;
-        double p95LatencyMs = percentile95(run.latenciesNanos);
         double throughput = durationMs <= 0 ? 0.0 : completed * 1_000.0 / durationMs;
         return new SimulatorRunResponse(
-                properties.environmentMode(), run.runId, run.status,
-                run.requestedTasks, run.submitted.sum(), completed, failed,
-                run.startedAt, run.completedAt, durationMs, round(throughput),
-                round(averageLatencyMs), round(p95LatencyMs), Runtime.version().toString(),
-                Runtime.getRuntime().availableProcessors(), Runtime.getRuntime().maxMemory(),
-                WORKLOAD_DESCRIPTION
+                properties.environmentMode(),
+                run.runId,
+                outcome == null ? "RUNNING" : outcome.status,
+                run.requestedTasks,
+                run.submitted.sum(),
+                completed,
+                failed,
+                run.startedAt,
+                outcome == null ? null : outcome.completedAt,
+                durationMs,
+                round(throughput),
+                round(run.latencies.meanNanos() / 1_000_000.0),
+                round(run.latencies.percentileNanos(95.0) / 1_000_000.0),
+                Runtime.version().toString(),
+                Runtime.getRuntime().availableProcessors(),
+                Runtime.getRuntime().maxMemory(),
+                WORKLOAD_DESCRIPTION,
+                round(run.latencies.percentileNanos(99.0) / 1_000_000.0),
+                round(run.latencies.maxNanos() / 1_000_000.0),
+                run.peakConcurrent.get(),
+                run.ioDelayMs,
+                outcome == null ? null : outcome.errorMessage
         );
     }
 
     private static long durationMillis(RunContext run) {
-        long endNanos = run.completedNanos == 0L ? System.nanoTime() : run.completedNanos;
-        return Math.max(0, TimeUnit.NANOSECONDS.toMillis(
-                Math.max(0, endNanos - run.startedNanos)));
+        return durationMillis(run, run.outcome);
     }
 
-    private static double percentile95(ConcurrentLinkedQueue<Long> samples) {
-        if (samples.isEmpty()) {
-            return 0.0;
-        }
-        List<Long> sorted = samples.stream().sorted(Comparator.naturalOrder()).toList();
-        int index = Math.max(0, (int) Math.ceil(sorted.size() * 0.95) - 1);
-        return round(sorted.get(index) / 1_000_000.0);
+    private static long durationMillis(RunContext run, Outcome outcome) {
+        long endNanos = outcome == null ? System.nanoTime() : outcome.completedNanos;
+        return Math.max(0, TimeUnit.NANOSECONDS.toMillis(Math.max(0, endNanos - run.startedNanos)));
     }
 
     private static double round(double value) {
         return Math.round(value * 100.0) / 100.0;
     }
 
+    /** Immutable final result of a run; publishing it is what marks the run as finished. */
+    private record Outcome(String status, Instant completedAt, long completedNanos, String errorMessage) {
+    }
+
     private static final class RunContext {
         private final String runId;
         private final int requestedTasks;
+        private final int ioDelayMs;
         private final Instant startedAt;
         private final long startedNanos;
         private final LongAdder submitted = new LongAdder();
         private final LongAdder completed = new LongAdder();
         private final LongAdder failed = new LongAdder();
-        private final ConcurrentLinkedQueue<Long> latenciesNanos = new ConcurrentLinkedQueue<>();
-        private volatile Instant completedAt;
-        private volatile long completedNanos;
-        private volatile String status = "RUNNING";
+        private final AtomicInteger inFlight = new AtomicInteger();
+        private final AtomicInteger peakConcurrent = new AtomicInteger();
+        private final LatencyHistogram latencies = new LatencyHistogram();
+        private volatile Outcome outcome;
 
-        private RunContext(String runId, int requestedTasks, Instant startedAt) {
+        private RunContext(String runId, int requestedTasks, int ioDelayMs, Instant startedAt) {
             this.runId = runId;
             this.requestedTasks = requestedTasks;
+            this.ioDelayMs = ioDelayMs;
             this.startedAt = startedAt;
             this.startedNanos = System.nanoTime();
         }
