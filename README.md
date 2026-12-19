@@ -11,7 +11,7 @@ The long-term goal is to build a microgrid state engine that can process concurr
 
 The roadmap describes future capabilities; the implementation status below is limited to code present in this repository.
 
-## Progress Through Day 7
+## Progress Through Day 8
 
 | Day | Focus | Current status |
 |---|---|---|
@@ -22,8 +22,9 @@ The roadmap describes future capabilities; the implementation status below is li
 | 5 | Explicit virtual-thread-per-task executor, configurable workload endpoint and small concurrency test | Implemented and committed; test run to be confirmed on the developer machine |
 | 6 | 10,000-task load-run workflow, measurement response and Week 1 notes | Implemented; actual 10,000-task measurement must be run on the target Mac |
 | 7 | Stabilization: peak-concurrency measurement, run-lifecycle fixes, bounded latency histogram, hardened load script, docs and Week 1 checkpoint | Prepared; `./mvnw test` and the 10,000-task measurement still to be run on the developer machine |
+| 8 | Battery state model and Spring State Machine configuration: explicit transition table, factory-based machine, validated guard thresholds | Implemented; `./mvnw test` on the developer machine still to confirm (first run downloads Spring State Machine 4.0.2) |
 
-See [`DAILY_PROGRESS.md`](./DAILY_PROGRESS.md), [`PROJECT_PLAN.md`](./PROJECT_PLAN.md), [`docs/WEEK1_CHECKPOINT.md`](./docs/WEEK1_CHECKPOINT.md) and [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md).
+See [`DAILY_PROGRESS.md`](./DAILY_PROGRESS.md), [`PROJECT_PLAN.md`](./PROJECT_PLAN.md), [`docs/WEEK1_CHECKPOINT.md`](./docs/WEEK1_CHECKPOINT.md), [`docs/STATE_MACHINE.md`](./docs/STATE_MACHINE.md) and [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md).
 
 ## Implemented Backend APIs
 
@@ -67,6 +68,7 @@ GridWeaver/
 ├── docs/
 │   ├── API.md
 │   ├── PERFORMANCE.md
+│   ├── STATE_MACHINE.md
 │   ├── TESTING.md
 │   ├── WEEK1_CHECKPOINT.md
 │   └── results/
@@ -155,4 +157,4 @@ A workload result is not a benchmark claim until the script has completed succes
 
 ---
 
-*Progress summary updated for Day 7 (Week 1 checkpoint). Test and 10,000-task measurement status is explicitly recorded in the daily log and performance notes.*
+*Progress summary updated for Day 8. Test and 10,000-task measurement status is explicitly recorded in the daily log and performance notes.*

@@ -34,3 +34,9 @@ gridweaver:
     default-device-count: 25
     max-device-count: 60000
     default-event-rate-per-second: 10
+  battery:
+    low-battery-percent: 10.0
+    full-battery-percent: 95.0
+    over-temperature-c: 60.0
+    charge-surplus-kw: 0.5
+    discharge-deficit-kw: 0.5

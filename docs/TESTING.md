@@ -40,6 +40,10 @@ A change is only reported as verified after these commands pass on the developer
 | `LatencyHistogramTest` | Unit (Day 7) | Percentile accuracy (within about 3%), exact mean/max, empty and negative inputs, concurrent recording. |
 | `SimulatorServiceTest` | Unit (Day 7) | Run lifecycle: counters, peak concurrency, conflict rule, validation, `COMPLETED_WITH_ERRORS`, `FAILED` on a task `Error`, no stuck run after failure or scheduling failure. |
 | `SimulatorIntegrationTest` | Integration (Day 7) | HTTP contract: 100-task run, peak concurrency over HTTP, `409` while running, `400` for out-of-range counts and delays. |
+| `BatteryTransitionTableTest` | Unit (Day 8) | The explicit transition table: ten transitions, no duplicates, fault priority, reset-only exit from `FAULT`, direct charge/discharge switch, every state reachable. |
+| `DeviceStateSnapshotTransitionTest` | Unit (Day 8) | `withTransition`: previous state, time, reason, version +1, telemetry preserved, original unchanged. |
+| `BatteryPropertiesTest` | Unit (Day 8) | Guard-threshold defaults and validation (ranges, low below full, no negative power). |
+| `BatteryStateMachineServiceTest` | Spring integration (Day 8) | The real Spring State Machine inside the real application context behaves exactly like the table for all 20 (state, event) pairs; versioned snapshots; full lifecycle through fault and reset; 400 concurrent evaluations on virtual threads stay isolated. |
 
 `SimulatorServiceTest` and `LatencyHistogramTest` need no Spring context, so they run in well under a few seconds each. Every simulator integration test waits for its own run to finish because the Spring context (and therefore the single active simulator run) is shared between test classes.
 

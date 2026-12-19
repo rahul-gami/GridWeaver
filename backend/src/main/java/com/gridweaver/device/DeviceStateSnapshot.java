@@ -56,6 +56,32 @@ public record DeviceStateSnapshot(
     }
 
     /**
+     * Returns a snapshot for an accepted state transition: the current state becomes the previous state, the
+     * state version increases by one, and the latest telemetry is preserved.
+     */
+    public DeviceStateSnapshot withTransition(DeviceState newState, Instant transitionedAt, String transitionReason) {
+        if (newState == null) {
+            throw new IllegalArgumentException("newState must not be null");
+        }
+        if (transitionedAt == null) {
+            throw new IllegalArgumentException("transitionedAt must not be null");
+        }
+        return new DeviceStateSnapshot(
+                deviceId,
+                newState,
+                currentState,
+                transitionedAt,
+                transitionReason,
+                stateVersion + 1,
+                generationKw,
+                consumptionKw,
+                batteryPercent,
+                temperatureC,
+                lastTelemetryAt
+        );
+    }
+
+    /**
      * Returns a snapshot with fresh telemetry while preserving the state-machine-owned fields.
      */
     public DeviceStateSnapshot withTelemetry(

@@ -16,7 +16,8 @@
 | 4 | 17 Dec 2026 | 16 Dec 2026 | Telemetry DTO validation, ingestion service, `/api/telemetry`, API contract | IMPLEMENTED; verification pending | 8 tests present; `./mvnw test` not yet confirmed on the developer machine | `b421e4e` (message: "Initial commit") |
 | 5 | 18 Dec 2026 | 17 Dec 2026 | Java 21 virtual-thread executor, configurable simulator API, small concurrency proof | IMPLEMENTED; verification pending | Maven test execution was blocked in the packaging environment (Maven Wrapper download failed); not yet confirmed on the developer machine | `d05b2a0` |
 | 6 | 19 Dec 2026 | 17 Dec 2026 | 10,000-task workload runner, measurement response, Week 1 performance notes | IMPLEMENTED; target-host run pending | Run `python3 scripts/run-10k-load.py` after starting local backend; `docs/results/` is still empty | `d05b2a0` |
-| 7 | 20 Dec 2026 | 18 Dec 2026 | Stabilization: peak-concurrency measurement, run-lifecycle fixes, bounded latency histogram, script hardening, test-profile fix, documentation and Week 1 checkpoint | PREPARED; verification pending on developer machine | Partial: see Day 7 entry. `./mvnw test` and the 10,000-task run still to be done | Not committed |
+| 7 | 20 Dec 2026 | 18 Dec 2026 | Stabilization: peak-concurrency measurement, run-lifecycle fixes, bounded latency histogram, script hardening, test-profile fix, documentation and Week 1 checkpoint | Reported complete by developer; test and measurement output not yet recorded in this log | Partial: see Day 7 entry. Record the `./mvnw test` result and `docs/results/simulator-10000-tasks.json` when available | Not recorded |
+| 8 | 21 Dec 2026 | 18 Dec 2026 | Battery state model and Spring State Machine configuration: explicit transition table, factory-based machine, validated guard thresholds, state-change snapshot method | IMPLEMENTED; verification pending on developer machine | See Day 8 entry. `./mvnw test` not run here (Maven Central unreachable) | Not committed |
 
 ---
 
@@ -122,6 +123,27 @@
   - On the developer machine: `./mvnw test`, `./mvnw package`, start the backend, run `python3 scripts/run-10k-load.py`, review `docs/results/simulator-10000-tasks.json`, fill the results table in `docs/PERFORMANCE.md`, then commit.
   - Deferred by design: duplicate/out-of-order telemetry handling (Kafka phase, Day 18); live simulator status in `/api/health`; confirmation of the Infotact mid-project review date and non-working days.
 - **Next task (Day 8 — 21 Dec):** Battery state model and Spring State Machine configuration.
+
+---
+
+### Day 8 — Battery State Model & Spring State Machine Configuration
+- **Planned slot:** 21 December 2026 (executed 18 December 2026)
+- **Assigned task:** Battery state model and Spring State Machine configuration (requirement R2, first part).
+- **Completed:**
+  - **Explicit transition table:** `BatteryEvent`, `BatteryTransition` and `BatteryTransitionTable` define the 10 legal transitions between `IDLE`, `CHARGING`, `DISCHARGING` and `FAULT`, with fault priority and reset-only exit from `FAULT`. Documented in `docs/STATE_MACHINE.md`.
+  - **Spring State Machine configuration:** added `spring-statemachine-starter` 4.0.2 (via its BOM) to `pom.xml`; `BatteryStateMachineConfig` registers a machine factory generated from the table, so rules, docs and tests share one source of truth.
+  - **Evaluation service:** `BatteryStateMachineService.evaluate(...)` restores a machine to a battery's current state, sends an event and returns a `BatteryTransitionResult` with a new versioned snapshot (accepted) or the unchanged snapshot (rejected).
+  - **State model:** `DeviceStateSnapshot.withTransition(...)` records previous state, change time and reason, increments `stateVersion`, and preserves telemetry.
+  - **Configurable thresholds:** validated `BatteryProperties` (`gridweaver.battery.*`: low/full battery %, over-temperature, charge surplus kW, discharge deficit kW) with defaults in `application.yml`; used by the guards on Day 9.
+  - **Tests added (4 classes):** `BatteryTransitionTableTest` (10), `DeviceStateSnapshotTransitionTest` (5), `BatteryPropertiesTest` (5), `BatteryStateMachineServiceTest` (6, Spring context).
+- **Verification (what was and was not run):**
+  - The Spring State Machine API calls were checked against the real 4.0.2 source (cloned from GitHub): `StateMachineFactory.getStateMachine`, `resetStateMachineReactively`, `startReactively`, `sendEventCollect`, `StateMachineEventResult.ResultType`, the configurer chain, and the dependency scopes of `reactor-core` and `spring-messaging`.
+  - The new main classes were compiled with `javac` 21 against stubs that copy those verified signatures. `BatteryTransitionTableTest` and `DeviceStateSnapshotTransitionTest` (15 tests) were executed with lightweight stand-ins for JUnit/AssertJ and passed. The two Spring-dependent test classes were type-checked only.
+  - **Not run:** `./mvnw test` with the real Spring State Machine library (Maven Central unreachable here). `BatteryStateMachineServiceTest`, which exercises the real machine, is the key test to watch on the first run; it also proves the machine coexists with the rest of the application context.
+- **Open items / notes:**
+  - Run `cd backend && ./mvnw test` (first run downloads Spring State Machine 4.0.2 and its dependencies).
+  - The machine is intentionally not wired to telemetry yet. Creating one machine per evaluation will be measured under load on Days 11-12 before it is placed on the 10,000/50,000-task path.
+- **Next task (Day 9 — 22 Dec):** Transition guards, charging/discharging/idle/fault rules from telemetry, and unit tests.
 
 ---
 
