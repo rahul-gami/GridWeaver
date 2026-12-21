@@ -1,19 +1,24 @@
 package com.gridweaver.ingestion;
 
+import com.gridweaver.battery.BatteryTelemetryService;
 import com.gridweaver.common.GlobalExceptionHandler;
 import com.gridweaver.config.CorsConfig;
 import com.gridweaver.config.GridWeaverProperties;
 import com.gridweaver.config.TimeConfig;
 import com.gridweaver.device.DeviceRegistry;
 import com.gridweaver.device.SeededDeviceCatalog;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -34,6 +39,18 @@ class TelemetryControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private BatteryTelemetryService batteryTelemetryService;
+
+    @Autowired
+    private DeviceRegistry deviceRegistry;
+
+    @BeforeEach
+    void configureBatteryTelemetryMock() {
+        when(batteryTelemetryService.evaluate(anyString()))
+                .thenAnswer(invocation -> deviceRegistry.getById(invocation.getArgument(0)));
+    }
 
     @Test
     void acceptsValidTelemetryAndReturnsTheUpdatedAuthoritativeSnapshot() throws Exception {

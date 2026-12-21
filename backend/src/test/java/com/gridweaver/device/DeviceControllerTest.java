@@ -1,6 +1,8 @@
 package com.gridweaver.device;
 
 import com.gridweaver.common.GlobalExceptionHandler;
+import com.gridweaver.battery.BatteryTelemetryService;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import com.gridweaver.config.CorsConfig;
 import com.gridweaver.config.GridWeaverProperties;
 import com.gridweaver.config.TimeConfig;
@@ -33,6 +35,9 @@ class DeviceControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockBean
+    private BatteryTelemetryService batteryTelemetry;
 
     @Test
     void listsSeededDevicesAndSupportsFilters() throws Exception {

@@ -5,6 +5,8 @@ import com.gridweaver.device.Device;
 import com.gridweaver.device.DeviceRecord;
 import com.gridweaver.device.DeviceRegistry;
 import com.gridweaver.device.DeviceType;
+import com.gridweaver.battery.BatteryTelemetryService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -13,8 +15,8 @@ import java.time.Instant;
 /**
  * Validates and applies simulated telemetry to the backend-owned device registry.
  *
- * <p>Battery state transitions deliberately remain outside this service until the scheduled
- * state-machine phase. Ingestion only refreshes telemetry values and their timestamp.</p>
+ * <p>Battery telemetry is additionally evaluated by the Day 9 guard service after the telemetry snapshot is
+ * applied. Solar telemetry only refreshes its measurement fields.</p>
  */
 @Service
 public class TelemetryIngestionService {
@@ -24,15 +26,18 @@ public class TelemetryIngestionService {
     private final DeviceRegistry registry;
     private final GridWeaverProperties properties;
     private final Clock clock;
+    private final BatteryTelemetryService batteryTelemetry;
 
-    public TelemetryIngestionService(
-            DeviceRegistry registry,
-            GridWeaverProperties properties,
-            Clock clock
-    ) {
-        this.registry = registry;
-        this.properties = properties;
-        this.clock = clock;
+    @Autowired
+    public TelemetryIngestionService(DeviceRegistry registry, GridWeaverProperties properties,
+                                     Clock clock, BatteryTelemetryService batteryTelemetry) {
+        this.registry = registry; this.properties = properties; this.clock = clock;
+        this.batteryTelemetry = batteryTelemetry;
+    }
+
+    /** Lightweight constructor retained for focused ingestion unit tests without a Spring state-machine context. */
+    public TelemetryIngestionService(DeviceRegistry registry, GridWeaverProperties properties, Clock clock) {
+        this.registry = registry; this.properties = properties; this.clock = clock; this.batteryTelemetry = null;
     }
 
     public TelemetryIngestionResponse ingest(TelemetryIngestionRequest telemetry) {
@@ -50,6 +55,9 @@ public class TelemetryIngestionService {
                 telemetry.batteryPercent(),
                 telemetry.temperatureC()
         ));
+        if (batteryTelemetry != null && existing.device().deviceType() == DeviceType.BATTERY) {
+            updated = batteryTelemetry.evaluate(existing.device().deviceId());
+        }
         Instant processedAt = Instant.now(clock);
 
         return new TelemetryIngestionResponse(

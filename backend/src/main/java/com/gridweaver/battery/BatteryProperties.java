@@ -10,7 +10,7 @@ import org.springframework.validation.annotation.Validated;
 /**
  * Configurable guard thresholds for battery state decisions ({@code gridweaver.battery.*}).
  *
- * <p>Day 8 defines and validates the thresholds; the guards that read them are added on Day 9. All values are
+ * <p>Day 8 defines and validates the thresholds; Day 9 applies them to telemetry-driven decisions. All values are
  * for the simulated environment.</p>
  *
  * @param lowBatteryPercent     at or below this charge, discharging must stop (percent)

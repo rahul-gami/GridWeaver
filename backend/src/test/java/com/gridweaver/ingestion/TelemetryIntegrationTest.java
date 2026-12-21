@@ -63,7 +63,7 @@ class TelemetryIntegrationTest {
 
         assertThat(deviceResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(deviceResponse.getBody()).isNotNull();
-        assertThat(deviceResponse.getBody().status().currentState()).isEqualTo(DeviceState.IDLE);
+        assertThat(deviceResponse.getBody().status().currentState()).isEqualTo(DeviceState.DISCHARGING);
         assertThat(deviceResponse.getBody().status().consumptionKw()).isEqualTo(1.8);
         assertThat(deviceResponse.getBody().status().batteryPercent()).isEqualTo(74.5);
         assertThat(deviceResponse.getBody().status().lastTelemetryAt()).isEqualTo(OCCURRED_AT);

@@ -1,40 +1,145 @@
-import L from 'leaflet';
+import { useEffect, useMemo, useState } from 'react';
+import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from 'react-leaflet';
+import type { LatLngBoundsExpression } from 'leaflet';
 
-/**
- * Workspace placeholder view for GridWeaver (live map arrives in the Day 13 frontend phase).
- * Live map, device telemetry, and WebSocket streams will connect in scheduled phases.
- */
+type DeviceState = 'IDLE' | 'CHARGING' | 'DISCHARGING' | 'FAULT';
+type DeviceType = 'SOLAR' | 'BATTERY';
+interface DeviceStatus {
+  currentState: DeviceState;
+  generationKw: number;
+  consumptionKw: number;
+  batteryPercent: number | null;
+  temperatureC: number;
+  lastTelemetryAt: string;
+  stateVersion: number;
+}
+interface Device {
+  device: { deviceId: string; deviceType: DeviceType; zoneId: string; latitude: number; longitude: number; enabled: boolean };
+  status: DeviceStatus;
+}
+interface DeviceResponse { dataMode: string; total: number; timestamp: string; devices: Device[] }
+
+const fallbackDevices: Device[] = [
+  ['solar-zone-a-001','SOLAR','zone-a',13.0185,77.5712,'IDLE',8.4,0.2,null,31.4],
+  ['solar-zone-a-002','SOLAR','zone-a',13.0210,77.5805,'IDLE',7.9,0.2,null,30.8],
+  ['solar-zone-a-003','SOLAR','zone-a',13.0142,77.5890,'IDLE',9.1,0.3,null,32.1],
+  ['battery-zone-a-001','BATTERY','zone-a',13.0160,77.5750,'IDLE',0,1.2,78.5,28.4],
+  ['battery-zone-a-002','BATTERY','zone-a',13.0195,77.5842,'CHARGING',0,3.8,64,29.7],
+  ['battery-zone-a-003','BATTERY','zone-a',13.0128,77.5798,'CHARGING',0,4.1,52.5,30.2],
+  ['solar-zone-b-001','SOLAR','zone-b',12.9762,77.5901,'IDLE',5.6,0.3,null,33],
+  ['solar-zone-b-002','SOLAR','zone-b',12.9718,77.5994,'IDLE',6.2,0.2,null,32.5],
+  ['solar-zone-b-003','SOLAR','zone-b',12.9680,77.5865,'IDLE',4.9,0.3,null,31.9],
+  ['battery-zone-b-001','BATTERY','zone-b',12.9740,77.5945,'IDLE',0,1.5,71,29.1],
+  ['battery-zone-b-002','BATTERY','zone-b',12.9702,77.6020,'DISCHARGING',3.2,0.4,68.5,31.5],
+  ['battery-zone-b-003','BATTERY','zone-b',12.9665,77.5910,'IDLE',0,1.1,82,28],
+  ['solar-zone-c-001','SOLAR','zone-c',12.9795,77.6380,'IDLE',4.5,0.4,null,34.2],
+  ['solar-zone-c-002','SOLAR','zone-c',12.9735,77.6462,'IDLE',5.1,0.4,null,33.8],
+  ['solar-zone-c-003','SOLAR','zone-c',12.9690,77.6325,'IDLE',3.8,0.3,null,33.1],
+  ['battery-zone-c-001','BATTERY','zone-c',12.9768,77.6410,'DISCHARGING',4.8,0.5,59,32.4],
+  ['battery-zone-c-002','BATTERY','zone-c',12.9712,77.6495,'DISCHARGING',4.2,0.5,46.5,33],
+  ['battery-zone-c-003','BATTERY','zone-c',12.9678,77.6370,'FAULT',0,0.1,38,49.5],
+  ['solar-zone-d-001','SOLAR','zone-d',12.9310,77.5840,'IDLE',6.8,0.2,null,30.4],
+  ['solar-zone-d-002','SOLAR','zone-d',12.9265,77.5935,'IDLE',7.1,0.2,null,30.1],
+  ['solar-zone-d-003','SOLAR','zone-d',12.9228,77.6015,'IDLE',6.4,0.2,null,29.8],
+  ['battery-zone-d-001','BATTERY','zone-d',12.9290,77.5885,'CHARGING',0,3.4,73.5,28.9],
+  ['battery-zone-d-002','BATTERY','zone-d',12.9248,77.5975,'IDLE',0,0.9,85,27.6],
+  ['battery-zone-d-003','BATTERY','zone-d',12.9212,77.5912,'IDLE',0,1,76,28.2],
+].map(([deviceId, deviceType, zoneId, latitude, longitude, state, generation, consumption, battery, temperature]) => ({
+  device: { deviceId: String(deviceId), deviceType: deviceType as DeviceType, zoneId: String(zoneId), latitude: Number(latitude), longitude: Number(longitude), enabled: true },
+  status: { currentState: state as DeviceState, generationKw: Number(generation), consumptionKw: Number(consumption), batteryPercent: battery === null ? null : Number(battery), temperatureC: Number(temperature), lastTelemetryAt: new Date().toISOString(), stateVersion: 1 },
+}));
+
+const zoneCenters: Record<string, [number, number]> = {
+  'zone-a': [13.017, 77.580], 'zone-b': [12.972, 77.594], 'zone-c': [12.974, 77.640], 'zone-d': [12.926, 77.594],
+};
+const stateColor: Record<DeviceState, string> = { IDLE: '#38bdf8', CHARGING: '#22c55e', DISCHARGING: '#f59e0b', FAULT: '#ef4444' };
+
+function FitMap({ devices }: { devices: Device[] }) {
+  const map = useMap();
+  useEffect(() => {
+    if (devices.length) map.fitBounds(devices.map((item) => [item.device.latitude, item.device.longitude] as [number, number]) as LatLngBoundsExpression, { padding: [34, 34], maxZoom: 14 });
+  }, [devices, map]);
+  return null;
+}
+
 function App() {
-  return (
-    <main className="gw-shell">
-      <section className="gw-card" aria-labelledby="gw-workspace-title">
-        <span className="gw-badge">SIMULATED ENVIRONMENT · WORKSPACE</span>
-        <h1 id="gw-workspace-title" className="gw-title">
-          GridWeaver Microgrid Command Center
-        </h1>
-        <p className="gw-subtitle">
-          Frontend workspace initialized with React, TypeScript, Vite, and Leaflet ({L.version}).
-          Backend telemetry, Kafka event pipelines, and GIS map views are scheduled in subsequent
-          milestones.
-        </p>
+  const [devices, setDevices] = useState<Device[]>(fallbackDevices);
+  const [source, setSource] = useState<'API' | 'DEMO'>('DEMO');
+  const [connection, setConnection] = useState<'CONNECTED' | 'DEMO DATA'>('DEMO DATA');
+  const [filter, setFilter] = useState<'ALL' | DeviceType>('ALL');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState(new Date());
 
-        <div className="gw-grid">
-          <div className="gw-panel">
-            <div className="gw-panel-label">Runtime Stack</div>
-            <div className="gw-panel-value">React 19 + TS + Leaflet</div>
-          </div>
-          <div className="gw-panel">
-            <div className="gw-panel-label">Telemetry Source</div>
-            <div className="gw-panel-value">Pending Backend Phase</div>
-          </div>
-          <div className="gw-panel">
-            <div className="gw-panel-label">Control Scope</div>
-            <div className="gw-panel-value">Simulation Only</div>
-          </div>
-        </div>
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const response = await fetch('/api/devices', { headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error(`API ${response.status}`);
+        const payload = await response.json() as DeviceResponse;
+        if (alive && Array.isArray(payload.devices)) {
+          setDevices(payload.devices);
+          setSource('API');
+          setConnection('CONNECTED');
+          const timestamp = new Date(payload.timestamp);
+          setLastUpdated(Number.isNaN(timestamp.getTime()) ? new Date() : timestamp);
+        }
+      } catch {
+        if (alive) { setSource('DEMO'); setConnection('DEMO DATA'); setDevices(fallbackDevices); }
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => { void load(); }, 10000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, []);
+
+  const visible = useMemo(() => devices.filter((item) => filter === 'ALL' || item.device.deviceType === filter), [devices, filter]);
+  const selected = devices.find((item) => item.device.deviceId === selectedId) ?? null;
+
+  const counts = useMemo(() => ({
+    solar: devices.filter((item) => item.device.deviceType === 'SOLAR').length,
+    battery: devices.filter((item) => item.device.deviceType === 'BATTERY').length,
+    faults: devices.filter((item) => item.status.currentState === 'FAULT').length,
+    charging: devices.filter((item) => item.status.currentState === 'CHARGING').length,
+    discharging: devices.filter((item) => item.status.currentState === 'DISCHARGING').length,
+    generation: devices.filter((item) => item.device.deviceType === 'SOLAR').reduce((sum, item) => sum + item.status.generationKw, 0),
+    consumption: devices.reduce((sum, item) => sum + item.status.consumptionKw, 0),
+  }), [devices]);
+
+  return (
+    <main className="gw-dashboard">
+      <header className="topbar">
+        <div className="brand"><div className="brand-mark">GW</div><div><strong>GRIDWEAVER</strong><span>MICROGRID OPERATIONS</span></div></div>
+        <div className="topbar-right"><span className={`connection ${connection === 'CONNECTED' ? 'online' : ''}`}><i />{connection}</span><span className="sim-tag">SIMULATION ONLY</span></div>
+      </header>
+      <section className="page-heading"><div><div className="eyebrow">OPERATIONS / NETWORK OVERVIEW</div><h1>Microgrid Command Center</h1><p>Live device topology, battery state and regional generation telemetry.</p></div><div className="updated">LAST SYNC <b>{lastUpdated.toLocaleTimeString()}</b><span>{source === 'API' ? 'Backend registry' : 'Seeded preview data'}</span></div></section>
+      <section className="metric-grid" aria-label="Network metrics">
+        <Metric label="Registered devices" value={String(devices.length).padStart(2, '0')} note={`${counts.solar} solar · ${counts.battery} battery`} icon="◈" />
+        <Metric label="Solar generation" value={`${counts.generation.toFixed(1)} kW`} note="Simulated aggregate output" icon="☀" />
+        <Metric label="Consumption" value={`${counts.consumption.toFixed(1)} kW`} note="Simulated aggregate demand" icon="⌁" />
+        <Metric label="Active alerts" value={String(counts.faults).padStart(2, '0')} note={`${counts.charging} charging · ${counts.discharging} discharging`} icon="△" alert={counts.faults > 0} />
       </section>
+      <section className="workspace-grid">
+        <div className="map-panel">
+          <div className="panel-heading"><div><span className="eyebrow">GEOSPATIAL VIEW</span><h2>Device network</h2></div><div className="map-actions"><span className="map-live"><i />{source === 'API' ? 'API SYNC' : 'PREVIEW'}</span><select aria-label="Filter devices" value={filter} onChange={(event) => setFilter(event.target.value as 'ALL' | DeviceType)}><option value="ALL">All devices</option><option value="SOLAR">Solar nodes</option><option value="BATTERY">Battery nodes</option></select></div></div>
+          <div className="map-wrap"><MapContainer center={[12.973, 77.608]} zoom={12} scrollWheelZoom className="leaflet-map"><TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/><FitMap devices={visible}/>
+            {visible.map((item) => <CircleMarker key={item.device.deviceId} center={[item.device.latitude, item.device.longitude]} radius={item.device.deviceType === 'BATTERY' ? 8 : 6} pathOptions={{ color: stateColor[item.status.currentState], fillColor: stateColor[item.status.currentState], fillOpacity: 0.82, weight: 2 }} eventHandlers={{ click: () => setSelectedId(item.device.deviceId) }}><Popup><strong>{item.device.deviceId}</strong><br/>{item.device.deviceType} · {item.status.currentState}<br/>{item.device.zoneId}</Popup></CircleMarker>)}
+          </MapContainer><div className="map-scale">{devices.length} SIMULATED NODES · {new Set(devices.map((item) => item.device.zoneId)).size} ZONES</div></div>
+          <div className="map-legend">{(['IDLE','CHARGING','DISCHARGING','FAULT'] as DeviceState[]).map((state) => <span key={state}><i style={{ background: stateColor[state] }}/>{state}</span>)}</div>
+        </div>
+        <aside className="side-column">
+          <div className="panel zone-panel"><div className="panel-heading compact"><div><span className="eyebrow">REGIONAL DISTRIBUTION</span><h2>Grid zones</h2></div><span className="zone-count">04</span></div>
+            {Object.entries(zoneCenters).map(([zone, center]) => { const total = devices.filter((item) => item.device.zoneId === zone).length; const faults = devices.filter((item) => item.device.zoneId === zone && item.status.currentState === 'FAULT').length; return <button className={`zone-row ${selected?.device.zoneId === zone ? 'selected' : ''}`} key={zone} onClick={() => { const item = devices.find((entry) => entry.device.zoneId === zone); if (item) setSelectedId(item.device.deviceId); }}><span className="zone-dot"/><span className="zone-name">{zone.toUpperCase()}<small>{center[0].toFixed(3)}°, {center[1].toFixed(3)}°</small></span><b>{total} <small>NODES</small></b>{faults > 0 && <em>{faults} ALERT</em>}</button>; })}
+          </div>
+          <div className="panel detail-panel"><div className="panel-heading compact"><div><span className="eyebrow">DEVICE INSPECTOR</span><h2>{selected ? selected.device.deviceId : 'Select a node'}</h2></div><span className="inspector-icon">⌖</span></div>
+            {selected ? <><div className="detail-state"><i style={{ background: stateColor[selected.status.currentState] }}/>{selected.status.currentState}<span>{selected.device.deviceType}</span></div><div className="detail-grid"><Detail label="Zone" value={selected.device.zoneId}/><Detail label="State version" value={`v${selected.status.stateVersion}`}/><Detail label="Generation" value={`${selected.status.generationKw.toFixed(1)} kW`}/><Detail label="Consumption" value={`${selected.status.consumptionKw.toFixed(1)} kW`}/><Detail label="Battery" value={selected.status.batteryPercent === null ? '—' : `${selected.status.batteryPercent.toFixed(1)}%`}/><Detail label="Temperature" value={`${selected.status.temperatureC.toFixed(1)} °C`}/></div></> : <p className="empty-hint">Choose any map marker or zone node to inspect its latest simulated telemetry.</p>}
+          </div>
+        </aside>
+      </section>
+      <footer className="footer"><span>GRIDWEAVER STATE ENGINE <b>·</b> DAY 13 MAP FOUNDATION</span><span>NO REAL GRID CONTROL · {source === 'API' ? 'BACKEND AUTHORITATIVE' : 'LOCAL DEMO FALLBACK'}</span></footer>
     </main>
   );
 }
-
+function Metric({ label, value, note, icon, alert = false }: { label: string; value: string; note: string; icon: string; alert?: boolean }) { return <article className={`metric-card ${alert ? 'metric-alert' : ''}`}><div className="metric-top"><span>{label}</span><b>{icon}</b></div><strong>{value}</strong><small>{note}</small></article>; }
+function Detail({ label, value }: { label: string; value: string }) { return <div className="detail-item"><span>{label}</span><b>{value}</b></div>; }
 export default App;

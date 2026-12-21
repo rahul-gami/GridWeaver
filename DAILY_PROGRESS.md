@@ -18,6 +18,11 @@
 | 6 | 19 Dec 2026 | 17 Dec 2026 | 10,000-task workload runner, measurement response, Week 1 performance notes | IMPLEMENTED; target-host run pending | Run `python3 scripts/run-10k-load.py` after starting local backend; `docs/results/` is still empty | `d05b2a0` |
 | 7 | 20 Dec 2026 | 18 Dec 2026 | Stabilization: peak-concurrency measurement, run-lifecycle fixes, bounded latency histogram, script hardening, test-profile fix, documentation and Week 1 checkpoint | Reported complete by developer; test and measurement output not yet recorded in this log | Partial: see Day 7 entry. Record the `./mvnw test` result and `docs/results/simulator-10000-tasks.json` when available | Not recorded |
 | 8 | 21 Dec 2026 | 18 Dec 2026 | Battery state model and Spring State Machine configuration: explicit transition table, factory-based machine, validated guard thresholds, state-change snapshot method | IMPLEMENTED; verification pending on developer machine | See Day 8 entry. `./mvnw test` not run here (Maven Central unreachable) | Not committed |
+| 9 | 22 Dec 2026 | 21 Dec 2026 | Telemetry-driven battery guards, fault priority, low/full limits, power dead-band and explicit reset | IMPLEMENTED; verified on developer Mac (21 Dec 2026) | Included in successful backend suite: 88 tests, 0 failures, 0 errors | Not committed |
+| 10 | 23 Dec 2026 | 21 Dec 2026 | Bounded battery transition audit journal, event API and explicit fault-reset endpoint | IMPLEMENTED; verified on developer Mac (21 Dec 2026) | Included in successful backend suite: 88 tests, 0 failures, 0 errors; audit remains process-local and bounded to 2,000 events | Not committed |
+| 11 | 24 Dec 2026 | 21 Dec 2026 | Repeatable load matrix and JVM/CPU Actuator snapshots | IMPLEMENTED; target-host measurements pending | `scripts/run-load-audit.py` records available metrics before/after each trial | Not committed |
+| 12 | 25 Dec 2026 | 21 Dec 2026 | 50,000-task audit path and result capture | HARNESS IMPLEMENTED; official 50k run pending | Matrix supports 10k/25k/50k; no benchmark numbers invented or claimed | Not committed |
+| 13 | 26 Dec 2026 | 21 Dec 2026 | React + Leaflet map foundation, four mock zones, device markers, inspector and backend polling | IMPLEMENTED; frontend build/lint pending | API polling + clearly labelled demo fallback; WebSocket not claimed | Not committed |
 
 ---
 
@@ -146,6 +151,16 @@
 - **Next task (Day 9 — 22 Dec):** Transition guards, charging/discharging/idle/fault rules from telemetry, and unit tests.
 
 ---
+
+
+### Days 9–13 — Battery Guarding, Audit Events, Load Audit & GIS Map Foundation
+- **Planned slots:** 22–26 December 2026 (implemented together in this delivery on 21 December 2026).
+- **Day 9:** Added deterministic `BatteryTelemetryDecision` rules for thermal fault priority, charge surplus, discharge deficit, low/full battery thresholds and dead-band idle transitions. Integrated battery decision evaluation after validated battery telemetry. Existing FAULT state requires explicit reset.
+- **Day 10:** Added immutable battery transition audit records, a bounded 2,000-event in-memory journal, `GET /api/events?limit=100`, and `POST /api/devices/{deviceId}/battery/reset`. Durable event storage is not claimed; Kafka/database persistence remains later work.
+- **Day 11:** Added a sequential load-matrix runner and before/after Actuator snapshots for JVM memory, live threads and CPU usage. This is an observation harness, not a profiler.
+- **Day 12:** Added 10k/25k/50k audit orchestration. The actual 50k benchmark has not been run on the developer Mac in this packaging environment; no performance numbers are claimed.
+- **Day 13:** Replaced the frontend placeholder with a responsive Leaflet device map, state-coloured markers, four zone summaries, device inspector, KPIs, filters and 10-second REST polling. A clearly labelled seeded demo fallback is shown when the backend is unavailable. This is not yet WebSocket live streaming.
+- **Verification boundary:** Java 21 and Node.js are present in the packaging environment, but Maven is not installed and Maven Wrapper could not be confirmed available offline. The full backend Maven suite and a clean `npm ci && npm run lint && npm run build` must be run on the developer Mac before declaring these days fully verified. In this environment `npm run lint` and `npx tsc -b` passed; Vite bundling failed because the imported macOS `node_modules` archive lacked the Linux Rolldown native binding. See `docs/DAY9-13_IMPLEMENTATION.md`.
 
 ## Verification Notes
 - Backend tests could not be executed in the packaging/preparation environments because Maven Central was unreachable (Maven Wrapper distribution download failed). Test counts recorded for Days 1–3 come from the original developer-machine runs.

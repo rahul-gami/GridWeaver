@@ -11,7 +11,7 @@ The long-term goal is to build a microgrid state engine that can process concurr
 
 The roadmap describes future capabilities; the implementation status below is limited to code present in this repository.
 
-## Progress Through Day 8
+## Progress Through Day 13
 
 | Day | Focus | Current status |
 |---|---|---|
@@ -22,7 +22,12 @@ The roadmap describes future capabilities; the implementation status below is li
 | 5 | Explicit virtual-thread-per-task executor, configurable workload endpoint and small concurrency test | Implemented and committed; test run to be confirmed on the developer machine |
 | 6 | 10,000-task load-run workflow, measurement response and Week 1 notes | Implemented; actual 10,000-task measurement must be run on the target Mac |
 | 7 | Stabilization: peak-concurrency measurement, run-lifecycle fixes, bounded latency histogram, hardened load script, docs and Week 1 checkpoint | Prepared; `./mvnw test` and the 10,000-task measurement still to be run on the developer machine |
-| 8 | Battery state model and Spring State Machine configuration: explicit transition table, factory-based machine, validated guard thresholds | Implemented; `./mvnw test` on the developer machine still to confirm (first run downloads Spring State Machine 4.0.2) |
+| 8 | Battery state model and Spring State Machine configuration: explicit transition table, factory-based machine, validated guard thresholds | Implemented; full Maven test verification pending |
+| 9 | Telemetry-driven battery guard rules, thermal fault priority and explicit reset | Implemented; tests added, full Maven run pending |
+| 10 | Bounded battery transition audit journal and event/reset APIs | Implemented; process-local journal (not durable) |
+| 11 | Repeatable load matrix and Actuator resource snapshots | Harness implemented; target-host measurements pending |
+| 12 | 10k/25k/50k virtual-thread audit path | Harness implemented; official 50k run pending |
+| 13 | React + Leaflet GIS map, status markers, zones, device inspector and REST polling | Implemented; frontend lint/build pending |
 
 See [`DAILY_PROGRESS.md`](./DAILY_PROGRESS.md), [`PROJECT_PLAN.md`](./PROJECT_PLAN.md), [`docs/WEEK1_CHECKPOINT.md`](./docs/WEEK1_CHECKPOINT.md), [`docs/STATE_MACHINE.md`](./docs/STATE_MACHINE.md) and [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md).
 
@@ -35,6 +40,8 @@ Base path: `/api`
 | GET | `/api/health` | Backend health, Java runtime, virtual-thread configuration and component readiness |
 | GET | `/api/devices` | List simulated devices; supports zone, type, state and search filters |
 | GET | `/api/devices/{deviceId}` | Device metadata and latest authoritative snapshot |
+| POST | `/api/devices/{deviceId}/battery/reset` | Explicitly reset a battery from `FAULT` to `IDLE` |
+| GET | `/api/events?limit=100` | Recent battery transition decisions (bounded in-memory audit journal) |
 | POST | `/api/telemetry` | Validate and apply one simulated solar/battery telemetry event |
 | POST | `/api/simulator/start` | Start a bounded virtual-thread telemetry workload; optional `deviceCount` and `simulatedIoDelayMs` |
 | GET | `/api/simulator/status` | Read run progress or the final measurement: counters, throughput, latency percentiles, **peak concurrent tasks** |
@@ -45,7 +52,7 @@ The simulator uses the same telemetry validation and in-memory registry update p
 
 **Backend:** Java 21, Spring Boot 3.5.16, Spring Web, Validation, Actuator, Maven Wrapper, JUnit 5.
 
-**Frontend foundation:** React 19, TypeScript, Vite, Leaflet, React-Leaflet, ESLint.
+**Frontend:** React 19, TypeScript, Vite, Leaflet, React-Leaflet, ESLint; responsive device-map dashboard with backend polling and clearly labelled demo fallback.
 
 **Planned infrastructure:** Apache Kafka, Spring State Machine, Spring WebSocket/STOMP, Docker Compose.
 
@@ -73,7 +80,8 @@ GridWeaver/
 │   ├── WEEK1_CHECKPOINT.md
 │   └── results/
 ├── scripts/
-│   └── run-10k-load.py
+│   ├── run-10k-load.py
+│   └── run-load-audit.py
 ├── PROJECT_PLAN.md
 ├── DAILY_PROGRESS.md
 └── README.md
@@ -119,7 +127,8 @@ The script checks the backend, starts a 10,000-task run (each task waits 1000 ms
 
 ```bash
 python3 scripts/run-10k-load.py --tasks 5000 --delay-ms 0
-python3 scripts/run-10k-load.py --tasks 50000            # the Day 12 audit attempt
+python3 scripts/run-10k-load.py --tasks 50000            # single Day 12 audit attempt
+python3 scripts/run-load-audit.py --tasks 10000 25000 50000 --delay-ms 1000
 python3 scripts/run-10k-load.py --help
 ```
 
@@ -141,9 +150,8 @@ A workload result is not a benchmark claim until the script has completed succes
 
 ## Planned Roadmap
 
-- Battery state machine with guarded `CHARGING`, `DISCHARGING`, `IDLE`, and `FAULT` transitions.
 - Kafka event publishing/consumption with versioned messages and duplicate handling.
-- React + Leaflet live microgrid map and device explorer.
+- WebSocket live updates and reconnect indicators.
 - WebSocket live updates and reconnect indicators.
 - Regional surplus/deficit balancing and simulated energy heatmaps.
 - Event Center, integration/resilience testing, and final project documentation.
@@ -157,4 +165,9 @@ A workload result is not a benchmark claim until the script has completed succes
 
 ---
 
-*Progress summary updated for Day 8. Test and 10,000-task measurement status is explicitly recorded in the daily log and performance notes.*
+*Progress summary updated through Day 13. Backend/frontend verification and target-host performance measurements are explicitly marked pending where not executed.*
+
+
+## Day 9–13 delivery
+
+See [`docs/DAY9-13_IMPLEMENTATION.md`](./docs/DAY9-13_IMPLEMENTATION.md) for the implementation details, commands and verification boundaries. The Day 13 map polls the REST API; WebSocket live streaming, heatmaps, Kafka persistence and regional balancing are later milestones.

@@ -186,3 +186,22 @@ python3 scripts/run-10k-load.py --tasks 5000 --delay-ms 0
 ```
 
 The script saves the actual API response, the parameters and the client host details to `docs/results/simulator-<tasks>-tasks.json`. Performance values must be reported from that generated result, not estimated. See [`PERFORMANCE.md`](./PERFORMANCE.md) for methodology and limitations.
+
+
+## Battery guard decisions and audit events (Days 9–10)
+
+Validated battery telemetry is first applied to the backend registry, then evaluated against `gridweaver.battery.*` thresholds. The state machine remains authoritative; the telemetry policy only selects an event.
+
+- Temperature strictly above `over-temperature-c` requests `FAULT_DETECTED` (fault priority).
+- Net generation surplus at or above `charge-surplus-kw` requests `START_CHARGING` while battery percentage is below `full-battery-percent`.
+- Net demand deficit at or above `discharge-deficit-kw` requests `START_DISCHARGING` while battery percentage is above `low-battery-percent`.
+- Full/low limits stop the matching active mode; a power balance inside the configured dead-band stops active flow.
+- `FAULT` is never automatically cleared by normal telemetry.
+
+### POST `/api/devices/{deviceId}/battery/reset`
+
+Explicit operator reset. Accepted only while the device state is `FAULT`; the state machine moves it to `IDLE`, increments `stateVersion` and writes an audit record. A reset attempted outside `FAULT` is rejected.
+
+### GET `/api/events?limit=100`
+
+Returns newest-first `BatteryAuditEvent` records. `limit` is clamped to 1–500. Each record contains `sequence`, `timestamp`, `deviceId`, `event`, `previousState`, `resultingState`, `accepted`, `stateVersion` and `reason`. The in-memory journal retains at most 2,000 records and is cleared on backend restart. It is not a durable event store.

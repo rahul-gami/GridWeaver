@@ -1,6 +1,8 @@
 package com.gridweaver.device;
 
 import com.gridweaver.config.GridWeaverProperties;
+import com.gridweaver.battery.BatteryTelemetryService;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -12,7 +14,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Exposes read-only endpoints for inspecting simulated solar and battery devices.
+ * Exposes simulated device inspection and explicit battery fault reset endpoints.
  */
 @RestController
 @RequestMapping("/api/devices")
@@ -21,15 +23,15 @@ public class DeviceController {
     private final DeviceRegistry registry;
     private final GridWeaverProperties properties;
     private final Clock clock;
+    private final BatteryTelemetryService batteryTelemetry;
 
     public DeviceController(
             DeviceRegistry registry,
             GridWeaverProperties properties,
-            Clock clock
+            Clock clock, BatteryTelemetryService batteryTelemetry
     ) {
-        this.registry = registry;
-        this.properties = properties;
-        this.clock = clock;
+        this.registry = registry; this.properties = properties; this.clock = clock;
+        this.batteryTelemetry = batteryTelemetry;
     }
 
     @GetMapping
@@ -48,6 +50,12 @@ public class DeviceController {
                 Instant.now(clock),
                 devices
         );
+    }
+
+    @PostMapping("/{deviceId}/battery/reset")
+    public DeviceDetailResponse resetBatteryFault(@PathVariable String deviceId) {
+        DeviceRecord record = batteryTelemetry.reset(deviceId);
+        return new DeviceDetailResponse(properties.environmentMode(), Instant.now(clock), record.device(), record.status());
     }
 
     @GetMapping("/{deviceId}")

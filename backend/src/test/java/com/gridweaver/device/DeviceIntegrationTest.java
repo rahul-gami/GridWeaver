@@ -33,7 +33,7 @@ class DeviceIntegrationTest {
         assertThat(detailResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(detailResponse.getBody()).isNotNull();
         assertThat(detailResponse.getBody().device().zoneId()).isEqualTo("zone-a");
-        assertThat(detailResponse.getBody().status().currentState()).isEqualTo(DeviceState.IDLE);
+        assertThat(detailResponse.getBody().status().currentState()).isEqualTo(DeviceState.DISCHARGING);
 
         ResponseEntity<ApiErrorResponse> notFoundResponse =
                 restTemplate.getForEntity("/api/devices/missing-device", ApiErrorResponse.class);
