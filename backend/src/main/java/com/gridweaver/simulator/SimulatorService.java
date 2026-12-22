@@ -22,6 +22,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
@@ -114,6 +115,18 @@ public class SimulatorService {
         return run == null ? idleResponse() : toResponse(run);
     }
 
+    public synchronized SimulatorRunResponse stop() {
+        RunContext run = currentRun;
+        if (run == null || run.outcome != null) {
+            throw new IllegalStateException("No simulator workload is currently running");
+        }
+        run.cancelled.set(true);
+        run.outcome = new Outcome("STOPPED", Instant.now(clock), System.nanoTime(),
+                "Stopped by operator");
+        log.warn("Simulator workload {} stopped by operator", run.runId);
+        return toResponse(run);
+    }
+
     private void execute(RunContext run, List<DeviceRecord> devices) {
         Throwable failure = null;
         try {
@@ -173,9 +186,17 @@ public class SimulatorService {
         int inFlight = run.inFlight.incrementAndGet();
         run.peakConcurrent.accumulateAndGet(inFlight, Math::max);
         try {
+            if (run.cancelled.get()) {
+                run.failed.increment();
+                return;
+            }
             // A wait models an I/O-bound sensor reporting interval without any external I/O.
             if (run.ioDelayMs > 0) {
                 TimeUnit.MILLISECONDS.sleep(run.ioDelayMs);
+            }
+            if (run.cancelled.get()) {
+                run.failed.increment();
+                return;
             }
             DeviceRecord target = devices.get(taskIndex % devices.size());
             boolean battery = target.device().deviceType() == DeviceType.BATTERY;
@@ -281,6 +302,7 @@ public class SimulatorService {
         private final LongAdder failed = new LongAdder();
         private final AtomicInteger inFlight = new AtomicInteger();
         private final AtomicInteger peakConcurrent = new AtomicInteger();
+        private final AtomicBoolean cancelled = new AtomicBoolean();
         private final LatencyHistogram latencies = new LatencyHistogram();
         private volatile Outcome outcome;
 

@@ -1,0 +1,405 @@
+{
+  "startedAtUtc": "2026-12-22T12:56:53.229331+00:00",
+  "completedAtUtc": "2026-12-22T12:56:58.612359+00:00",
+  "baseUrl": "http://127.0.0.1:8080",
+  "simulatedIoDelayMs": 1000,
+  "trials": [
+    {
+      "tasks": 10000,
+      "exitCode": 0,
+      "actuatorBefore": {
+        "jvm.memory.used": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 93458592.0
+            }
+          ],
+          "availableTags": [
+            {
+              "tag": "area",
+              "values": [
+                "heap",
+                "nonheap"
+              ]
+            },
+            {
+              "tag": "id",
+              "values": [
+                "G1 Survivor Space",
+                "Compressed Class Space",
+                "Metaspace",
+                "CodeCache",
+                "G1 Old Gen",
+                "G1 Eden Space"
+              ]
+            }
+          ]
+        },
+        "jvm.threads.live": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 17.0
+            }
+          ],
+          "availableTags": []
+        },
+        "process.cpu.usage": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 0.0
+            }
+          ],
+          "availableTags": []
+        },
+        "system.cpu.usage": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 0.0
+            }
+          ],
+          "availableTags": []
+        }
+      },
+      "actuatorAfter": {
+        "jvm.memory.used": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 125249352.0
+            }
+          ],
+          "availableTags": [
+            {
+              "tag": "area",
+              "values": [
+                "heap",
+                "nonheap"
+              ]
+            },
+            {
+              "tag": "id",
+              "values": [
+                "G1 Survivor Space",
+                "Compressed Class Space",
+                "Metaspace",
+                "CodeCache",
+                "G1 Old Gen",
+                "G1 Eden Space"
+              ]
+            }
+          ]
+        },
+        "jvm.threads.live": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 20.0
+            }
+          ],
+          "availableTags": []
+        },
+        "process.cpu.usage": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 0.056997168555389416
+            }
+          ],
+          "availableTags": []
+        },
+        "system.cpu.usage": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 0.49759450171821307
+            }
+          ],
+          "availableTags": []
+        }
+      },
+      "resultFile": "docs/results/simulator-10000-tasks.json",
+      "status": "COMPLETED",
+      "completedTasks": 10000,
+      "failedTasks": 0,
+      "peakConcurrentTasks": 10000,
+      "durationMs": 1140,
+      "throughputTasksPerSecond": 8771.93,
+      "averageTaskLatencyMs": 1068.97,
+      "p95TaskLatencyMs": 1093.98,
+      "p99TaskLatencyMs": 1093.98,
+      "maxTaskLatencyMs": 1093.98,
+      "javaVersion": "21.0.13.1+2-LTS",
+      "availableProcessors": 8,
+      "maxMemoryBytes": 2147483648
+    },
+    {
+      "tasks": 25000,
+      "exitCode": 0,
+      "actuatorBefore": {
+        "jvm.memory.used": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 125291208.0
+            }
+          ],
+          "availableTags": [
+            {
+              "tag": "area",
+              "values": [
+                "heap",
+                "nonheap"
+              ]
+            },
+            {
+              "tag": "id",
+              "values": [
+                "G1 Survivor Space",
+                "Compressed Class Space",
+                "Metaspace",
+                "CodeCache",
+                "G1 Old Gen",
+                "G1 Eden Space"
+              ]
+            }
+          ]
+        },
+        "jvm.threads.live": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 20.0
+            }
+          ],
+          "availableTags": []
+        },
+        "process.cpu.usage": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 0.1858781127129751
+            }
+          ],
+          "availableTags": []
+        },
+        "system.cpu.usage": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 1.0
+            }
+          ],
+          "availableTags": []
+        }
+      },
+      "actuatorAfter": {
+        "jvm.memory.used": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 204343040.0
+            }
+          ],
+          "availableTags": [
+            {
+              "tag": "area",
+              "values": [
+                "heap",
+                "nonheap"
+              ]
+            },
+            {
+              "tag": "id",
+              "values": [
+                "G1 Survivor Space",
+                "Compressed Class Space",
+                "Metaspace",
+                "CodeCache",
+                "G1 Old Gen",
+                "G1 Eden Space"
+              ]
+            }
+          ]
+        },
+        "jvm.threads.live": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 20.0
+            }
+          ],
+          "availableTags": []
+        },
+        "process.cpu.usage": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 0.06454867186165572
+            }
+          ],
+          "availableTags": []
+        },
+        "system.cpu.usage": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 0.6298984034833092
+            }
+          ],
+          "availableTags": []
+        }
+      },
+      "resultFile": "docs/results/simulator-25000-tasks.json",
+      "status": "COMPLETED",
+      "completedTasks": 25000,
+      "failedTasks": 0,
+      "peakConcurrentTasks": 25000,
+      "durationMs": 1148,
+      "throughputTasksPerSecond": 21777.0,
+      "averageTaskLatencyMs": 1028.13,
+      "p95TaskLatencyMs": 1051.9,
+      "p99TaskLatencyMs": 1051.9,
+      "maxTaskLatencyMs": 1051.9,
+      "javaVersion": "21.0.13.1+2-LTS",
+      "availableProcessors": 8,
+      "maxMemoryBytes": 2147483648
+    },
+    {
+      "tasks": 50000,
+      "exitCode": 0,
+      "actuatorBefore": {
+        "jvm.memory.used": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 204383488.0
+            }
+          ],
+          "availableTags": [
+            {
+              "tag": "area",
+              "values": [
+                "heap",
+                "nonheap"
+              ]
+            },
+            {
+              "tag": "id",
+              "values": [
+                "G1 Survivor Space",
+                "Compressed Class Space",
+                "Metaspace",
+                "CodeCache",
+                "G1 Old Gen",
+                "G1 Eden Space"
+              ]
+            }
+          ]
+        },
+        "jvm.threads.live": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 20.0
+            }
+          ],
+          "availableTags": []
+        },
+        "process.cpu.usage": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 0.1895427034297243
+            }
+          ],
+          "availableTags": []
+        },
+        "system.cpu.usage": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 0.4
+            }
+          ],
+          "availableTags": []
+        }
+      },
+      "actuatorAfter": {
+        "jvm.memory.used": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 317301904.0
+            }
+          ],
+          "availableTags": [
+            {
+              "tag": "area",
+              "values": [
+                "heap",
+                "nonheap"
+              ]
+            },
+            {
+              "tag": "id",
+              "values": [
+                "G1 Survivor Space",
+                "Compressed Class Space",
+                "Metaspace",
+                "CodeCache",
+                "G1 Old Gen",
+                "G1 Eden Space"
+              ]
+            }
+          ]
+        },
+        "jvm.threads.live": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 20.0
+            }
+          ],
+          "availableTags": []
+        },
+        "process.cpu.usage": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 0.08979704262529191
+            }
+          ],
+          "availableTags": []
+        },
+        "system.cpu.usage": {
+          "measurements": [
+            {
+              "statistic": "VALUE",
+              "value": 0.4175257731958763
+            }
+          ],
+          "availableTags": []
+        }
+      },
+      "resultFile": "docs/results/simulator-50000-tasks.json",
+      "status": "COMPLETED",
+      "completedTasks": 50000,
+      "failedTasks": 0,
+      "peakConcurrentTasks": 50000,
+      "durationMs": 1138,
+      "throughputTasksPerSecond": 43936.73,
+      "averageTaskLatencyMs": 1023.81,
+      "p95TaskLatencyMs": 1046.39,
+      "p99TaskLatencyMs": 1046.39,
+      "maxTaskLatencyMs": 1046.39,
+      "javaVersion": "21.0.13.1+2-LTS",
+      "availableProcessors": 8,
+      "maxMemoryBytes": 2147483648
+    }
+  ],
+  "note": "Measurements are from the backend HTTP API on this host; no values are estimated."
+}

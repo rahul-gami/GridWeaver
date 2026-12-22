@@ -1,0 +1,40 @@
+{
+  "measurementStartedAtUtc": "2026-12-22T12:56:55.284937+00:00",
+  "measurementCapturedAtUtc": "2026-12-22T12:56:56.847594+00:00",
+  "baseUrl": "http://127.0.0.1:8080",
+  "parameters": {
+    "tasks": 25000,
+    "simulatedIoDelayMs": 1000
+  },
+  "clientHost": {
+    "os": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "logicalCpus": 8,
+    "python": "3.13.7"
+  },
+  "result": {
+    "dataMode": "SIMULATED",
+    "runId": "3a873a2a-2994-4f7b-9e70-8f55c7c43184",
+    "status": "COMPLETED",
+    "requestedTasks": 25000,
+    "submittedTasks": 25000,
+    "completedTasks": 25000,
+    "failedTasks": 0,
+    "startedAt": "2026-12-22T12:56:55.288997Z",
+    "completedAt": "2026-12-22T12:56:56.437700Z",
+    "durationMs": 1148,
+    "throughputTasksPerSecond": 21777.0,
+    "averageTaskLatencyMs": 1028.13,
+    "p95TaskLatencyMs": 1051.9,
+    "javaVersion": "21.0.13.1+2-LTS",
+    "availableProcessors": 8,
+    "maxMemoryBytes": 2147483648,
+    "workloadDescription": "One virtual thread per simulated telemetry event; each task waits for the configured simulated I/O delay, then applies one validated event to the in-memory device registry. No real device or network I/O is performed.",
+    "p99TaskLatencyMs": 1051.9,
+    "maxTaskLatencyMs": 1051.9,
+    "peakConcurrentTasks": 25000,
+    "simulatedIoDelayMs": 1000,
+    "errorMessage": null
+  }
+}

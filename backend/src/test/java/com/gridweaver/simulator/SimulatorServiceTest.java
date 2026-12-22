@@ -69,6 +69,21 @@ class SimulatorServiceTest {
     }
 
     @Test
+    void stopEndsARunningWorkloadAndAllowsTheNextRun() throws InterruptedException {
+        SimulatorService service = serviceWith(realIngestion);
+
+        service.start(new SimulatorRunRequest(200, 400));
+        SimulatorRunResponse stopped = service.stop();
+
+        assertThat(stopped.status()).isEqualTo("STOPPED");
+        assertThat(stopped.completedAt()).isNotNull();
+        assertThat(stopped.errorMessage()).contains("operator");
+
+        service.start(new SimulatorRunRequest(5, 0));
+        assertThat(awaitFinished(service).status()).isEqualTo("COMPLETED");
+    }
+
+    @Test
     void completesARunWithConsistentCountersAndLatencies() throws InterruptedException {
         SimulatorService service = serviceWith(realIngestion);
 

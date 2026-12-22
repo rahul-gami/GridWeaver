@@ -1,5 +1,21 @@
 # GridWeaver — Virtual-Thread Performance Notes (Week 1)
 
+## Day 14/15 Java 21 benchmark matrix
+
+Executed 22 December 2026 against the running backend under Eclipse Temurin
+`21.0.13.1+2-LTS`, Spring Boot 3.5.16, 8 logical processors and a 2 GB maximum JVM heap.
+The 1000 ms simulated I/O delay was used for all trials.
+
+| Tasks | Status | Failed | Peak concurrent | Duration | Throughput | Avg latency | p95/p99 | Max |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | COMPLETED | 0 | 10,000 | 1140 ms | 8771.93/s | 1068.97 ms | 1093.98 ms | 1093.98 ms |
+| 25,000 | COMPLETED | 0 | 25,000 | 1148 ms | 21777.00/s | 1028.13 ms | 1051.90 ms | 1051.90 ms |
+| 50,000 | COMPLETED | 0 | 50,000 | 1138 ms | 43936.73/s | 1023.81 ms | 1046.39 ms | 1046.39 ms |
+
+Raw results and host metadata are retained in `docs/results/simulator-10000-tasks.json`,
+`docs/results/simulator-25000-tasks.json`, `docs/results/simulator-50000-tasks.json`, and
+`docs/results/load-audit-matrix.json`.
+
 ## Objective
 
 Exercise the virtual-thread execution path and provide a repeatable workload of 10,000 simulated telemetry tasks (Day 6), prepared so the same tool can be reused for the 50,000+ audit (Day 12). This is a development workload, not a production capacity claim.

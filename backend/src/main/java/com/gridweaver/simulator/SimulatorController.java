@@ -27,4 +27,9 @@ public class SimulatorController {
     public SimulatorRunResponse status() {
         return simulatorService.status();
     }
+
+    @PostMapping("/stop")
+    public SimulatorRunResponse stop() {
+        return simulatorService.stop();
+    }
 }

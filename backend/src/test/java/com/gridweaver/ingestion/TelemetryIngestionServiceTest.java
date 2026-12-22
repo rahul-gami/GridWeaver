@@ -129,4 +129,17 @@ class TelemetryIngestionServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Device not found: battery-missing-001");
     }
+
+    @Test
+    void rejectsTheSameEventIdWhenItIsReceivedAgain() {
+        TelemetryIngestionRequest telemetry = new TelemetryIngestionRequest(
+                "evt-duplicate-001", 1, "solar-zone-a-001", "zone-a", TelemetryEventType.SOLAR_TELEMETRY,
+                PROCESSED_TIME, 7.0, 0.2, null, 31.0
+        );
+
+        service.ingest(telemetry);
+        assertThatThrownBy(() -> service.ingest(telemetry))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Duplicate telemetry eventId: evt-duplicate-001");
+    }
 }

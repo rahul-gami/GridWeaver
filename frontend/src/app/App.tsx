@@ -49,9 +49,6 @@ const fallbackDevices: Device[] = [
   status: { currentState: state as DeviceState, generationKw: Number(generation), consumptionKw: Number(consumption), batteryPercent: battery === null ? null : Number(battery), temperatureC: Number(temperature), lastTelemetryAt: new Date().toISOString(), stateVersion: 1 },
 }));
 
-const zoneCenters: Record<string, [number, number]> = {
-  'zone-a': [13.017, 77.580], 'zone-b': [12.972, 77.594], 'zone-c': [12.974, 77.640], 'zone-d': [12.926, 77.594],
-};
 const stateColor: Record<DeviceState, string> = { IDLE: '#38bdf8', CHARGING: '#22c55e', DISCHARGING: '#f59e0b', FAULT: '#ef4444' };
 
 function FitMap({ devices }: { devices: Device[] }) {
@@ -64,8 +61,10 @@ function FitMap({ devices }: { devices: Device[] }) {
 
 function App() {
   const [devices, setDevices] = useState<Device[]>(fallbackDevices);
-  const [source, setSource] = useState<'API' | 'DEMO'>('DEMO');
-  const [connection, setConnection] = useState<'CONNECTED' | 'DEMO DATA'>('DEMO DATA');
+  const [source, setSource] = useState<'LOADING' | 'API' | 'DEMO'>('LOADING');
+  const [connection, setConnection] = useState<'LOADING' | 'CONNECTED' | 'DEMO DATA'>('LOADING');
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [retryVersion, setRetryVersion] = useState(0);
   const [filter, setFilter] = useState<'ALL' | DeviceType>('ALL');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState(new Date());
@@ -81,17 +80,23 @@ function App() {
           setDevices(payload.devices);
           setSource('API');
           setConnection('CONNECTED');
+          setApiError(null);
           const timestamp = new Date(payload.timestamp);
           setLastUpdated(Number.isNaN(timestamp.getTime()) ? new Date() : timestamp);
         }
       } catch {
-        if (alive) { setSource('DEMO'); setConnection('DEMO DATA'); setDevices(fallbackDevices); }
+        if (alive) {
+          setSource('DEMO');
+          setConnection('DEMO DATA');
+          setDevices(fallbackDevices);
+          setApiError('Backend unavailable. Showing clearly labelled seeded preview data.');
+        }
       }
     };
     void load();
     const timer = window.setInterval(() => { void load(); }, 10000);
     return () => { alive = false; window.clearInterval(timer); };
-  }, []);
+  }, [retryVersion]);
 
   const visible = useMemo(() => devices.filter((item) => filter === 'ALL' || item.device.deviceType === filter), [devices, filter]);
   const selected = devices.find((item) => item.device.deviceId === selectedId) ?? null;
@@ -110,8 +115,9 @@ function App() {
     <main className="gw-dashboard">
       <header className="topbar">
         <div className="brand"><div className="brand-mark">GW</div><div><strong>GRIDWEAVER</strong><span>MICROGRID OPERATIONS</span></div></div>
-        <div className="topbar-right"><span className={`connection ${connection === 'CONNECTED' ? 'online' : ''}`}><i />{connection}</span><span className="sim-tag">SIMULATION ONLY</span></div>
+        <div className="topbar-right"><span className={`connection ${connection === 'CONNECTED' ? 'online' : connection === 'LOADING' ? 'loading' : ''}`}><i />{connection}</span><span className="sim-tag">SIMULATION ONLY</span></div>
       </header>
+      {apiError && <div className="data-notice" role="alert"><span>{apiError}</span><button type="button" onClick={() => setRetryVersion((value) => value + 1)}>Retry connection</button></div>}
       <section className="page-heading"><div><div className="eyebrow">OPERATIONS / NETWORK OVERVIEW</div><h1>Microgrid Command Center</h1><p>Live device topology, battery state and regional generation telemetry.</p></div><div className="updated">LAST SYNC <b>{lastUpdated.toLocaleTimeString()}</b><span>{source === 'API' ? 'Backend registry' : 'Seeded preview data'}</span></div></section>
       <section className="metric-grid" aria-label="Network metrics">
         <Metric label="Registered devices" value={String(devices.length).padStart(2, '0')} note={`${counts.solar} solar · ${counts.battery} battery`} icon="◈" />
@@ -129,7 +135,13 @@ function App() {
         </div>
         <aside className="side-column">
           <div className="panel zone-panel"><div className="panel-heading compact"><div><span className="eyebrow">REGIONAL DISTRIBUTION</span><h2>Grid zones</h2></div><span className="zone-count">04</span></div>
-            {Object.entries(zoneCenters).map(([zone, center]) => { const total = devices.filter((item) => item.device.zoneId === zone).length; const faults = devices.filter((item) => item.device.zoneId === zone && item.status.currentState === 'FAULT').length; return <button className={`zone-row ${selected?.device.zoneId === zone ? 'selected' : ''}`} key={zone} onClick={() => { const item = devices.find((entry) => entry.device.zoneId === zone); if (item) setSelectedId(item.device.deviceId); }}><span className="zone-dot"/><span className="zone-name">{zone.toUpperCase()}<small>{center[0].toFixed(3)}°, {center[1].toFixed(3)}°</small></span><b>{total} <small>NODES</small></b>{faults > 0 && <em>{faults} ALERT</em>}</button>; })}
+            {Array.from(new Set(devices.map((item) => item.device.zoneId))).sort().map((zone) => {
+              const zoneDevices = devices.filter((item) => item.device.zoneId === zone);
+              const total = zoneDevices.length;
+              const faults = zoneDevices.filter((item) => item.status.currentState === 'FAULT').length;
+              const coordinates = zoneDevices[0];
+              return <button className={`zone-row ${selected?.device.zoneId === zone ? 'selected' : ''}`} key={zone} onClick={() => { const item = zoneDevices[0]; if (item) setSelectedId(item.device.deviceId); }}><span className="zone-dot"/><span className="zone-name">{zone.toUpperCase()}<small>{coordinates ? `${coordinates.device.latitude.toFixed(3)}°, ${coordinates.device.longitude.toFixed(3)}°` : 'No coordinates'}</small></span><b>{total} <small>NODES</small></b>{faults > 0 && <em>{faults} ALERT</em>}</button>;
+            })}
           </div>
           <div className="panel detail-panel"><div className="panel-heading compact"><div><span className="eyebrow">DEVICE INSPECTOR</span><h2>{selected ? selected.device.deviceId : 'Select a node'}</h2></div><span className="inspector-icon">⌖</span></div>
             {selected ? <><div className="detail-state"><i style={{ background: stateColor[selected.status.currentState] }}/>{selected.status.currentState}<span>{selected.device.deviceType}</span></div><div className="detail-grid"><Detail label="Zone" value={selected.device.zoneId}/><Detail label="State version" value={`v${selected.status.stateVersion}`}/><Detail label="Generation" value={`${selected.status.generationKw.toFixed(1)} kW`}/><Detail label="Consumption" value={`${selected.status.consumptionKw.toFixed(1)} kW`}/><Detail label="Battery" value={selected.status.batteryPercent === null ? '—' : `${selected.status.batteryPercent.toFixed(1)}%`}/><Detail label="Temperature" value={`${selected.status.temperatureC.toFixed(1)} °C`}/></div></> : <p className="empty-hint">Choose any map marker or zone node to inspect its latest simulated telemetry.</p>}

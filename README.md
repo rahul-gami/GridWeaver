@@ -11,7 +11,7 @@ The long-term goal is to build a microgrid state engine that can process concurr
 
 The roadmap describes future capabilities; the implementation status below is limited to code present in this repository.
 
-## Progress Through Day 13
+## Progress Through Day 15
 
 | Day | Focus | Current status |
 |---|---|---|
@@ -28,6 +28,8 @@ The roadmap describes future capabilities; the implementation status below is li
 | 11 | Repeatable load matrix and Actuator resource snapshots | Harness implemented; target-host measurements pending |
 | 12 | 10k/25k/50k virtual-thread audit path | Harness implemented; official 50k run pending |
 | 13 | React + Leaflet GIS map, status markers, zones, device inspector and REST polling | Implemented; frontend lint/build pending |
+| 14 | Reliability, performance optimization, integration testing and benchmark hardening | Implemented; Java 21 10k/25k/50k matrix executed |
+| 15 | Final stabilization, REST verification, security review and professional documentation | Implemented; full verification complete |
 
 See [`DAILY_PROGRESS.md`](./DAILY_PROGRESS.md), [`PROJECT_PLAN.md`](./PROJECT_PLAN.md), [`docs/WEEK1_CHECKPOINT.md`](./docs/WEEK1_CHECKPOINT.md), [`docs/STATE_MACHINE.md`](./docs/STATE_MACHINE.md) and [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md).
 
@@ -44,7 +46,11 @@ Base path: `/api`
 | GET | `/api/events?limit=100` | Recent battery transition decisions (bounded in-memory audit journal) |
 | POST | `/api/telemetry` | Validate and apply one simulated solar/battery telemetry event |
 | POST | `/api/simulator/start` | Start a bounded virtual-thread telemetry workload; optional `deviceCount` and `simulatedIoDelayMs` |
+| POST | `/api/simulator/stop` | Stop the active simulator workload safely |
 | GET | `/api/simulator/status` | Read run progress or the final measurement: counters, throughput, latency percentiles, **peak concurrent tasks** |
+| GET | `/api/dashboard/summary` | Registered device, zone, state, generation and consumption summary |
+| GET | `/api/zones` | Deterministic per-zone generation, consumption and surplus/deficit metrics |
+| GET | `/api/metrics` | Operational snapshot including simulator state, audit count and JVM details |
 
 The simulator uses the same telemetry validation and in-memory registry update path as `POST /api/telemetry`. Each workload task is executed by a Java virtual thread and applies one synthetic telemetry event to one of the registered simulated devices. It does not perform real network or device I/O.
 

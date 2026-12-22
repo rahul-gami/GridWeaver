@@ -33,4 +33,8 @@ public class BatteryAuditService {
         result.sort(Comparator.comparingLong(BatteryAuditEvent::sequence).reversed());
         return List.copyOf(result);
     }
+
+    public int size() {
+        return events.size();
+    }
 }

@@ -23,6 +23,8 @@
 | 11 | 24 Dec 2026 | 21 Dec 2026 | Repeatable load matrix and JVM/CPU Actuator snapshots | IMPLEMENTED; target-host measurements pending | `scripts/run-load-audit.py` records available metrics before/after each trial | Not committed |
 | 12 | 25 Dec 2026 | 21 Dec 2026 | 50,000-task audit path and result capture | HARNESS IMPLEMENTED; official 50k run pending | Matrix supports 10k/25k/50k; no benchmark numbers invented or claimed | Not committed |
 | 13 | 26 Dec 2026 | 21 Dec 2026 | React + Leaflet map foundation, four mock zones, device markers, inspector and backend polling | IMPLEMENTED; frontend build/lint pending | API polling + clearly labelled demo fallback; WebSocket not claimed | Not committed |
+| 14 | 27 Dec 2026 | 22 Dec 2026 | Advanced reliability, performance optimization, integration testing and load-audit verification | DONE | 90 backend tests passed; Java 21 10k/25k/50k benchmark completed; frontend lint/build passed | Not committed |
+| 15 | 28 Dec 2026 | 22 Dec 2026 | Final stabilization, REST and battery workflow verification, security review and documentation | DONE | Backend package, frontend lint/build and live startup verification passed | Not committed |
 
 ---
 
@@ -161,6 +163,15 @@
 - **Day 12:** Added 10k/25k/50k audit orchestration. The actual 50k benchmark has not been run on the developer Mac in this packaging environment; no performance numbers are claimed.
 - **Day 13:** Replaced the frontend placeholder with a responsive Leaflet device map, state-coloured markers, four zone summaries, device inspector, KPIs, filters and 10-second REST polling. A clearly labelled seeded demo fallback is shown when the backend is unavailable. This is not yet WebSocket live streaming.
 - **Verification boundary:** Java 21 and Node.js are present in the packaging environment, but Maven is not installed and Maven Wrapper could not be confirmed available offline. The full backend Maven suite and a clean `npm ci && npm run lint && npm run build` must be run on the developer Mac before declaring these days fully verified. In this environment `npm run lint` and `npx tsc -b` passed; Vite bundling failed because the imported macOS `node_modules` archive lacked the Linux Rolldown native binding. See `docs/DAY9-13_IMPLEMENTATION.md`.
+
+### Days 14–15 — Reliability, Performance and Final Stabilization
+- **Executed:** 22 December 2026
+- **Day 14:** Added simulator stop/recovery, bounded duplicate telemetry detection, live health status, dashboard summary, zone metrics and operational metrics. Improved frontend loading/error/retry behavior and removed stale-selection state synchronization.
+- **Day 15:** Verified charging, discharging, fault and explicit reset workflows; verified REST startup and frontend-backend proxy; performed security-sensitive configuration review; updated API, benchmark and final verification documentation.
+- **Verification:** Java 21 backend tests: 90 passed, 0 failures, 0 errors. Backend package passed. Frontend ESLint and Vite build passed.
+- **Benchmarks:** Java 21 10k/25k/50k matrix completed with 10k/25k/50k peak concurrency and zero failures.
+- **Commit:** Not created automatically; commit/push requires explicit approval.
+- **Remaining:** Kafka, WebSocket, durable event storage and regional balancing remain deferred roadmap work.
 
 ## Verification Notes
 - Backend tests could not be executed in the packaging/preparation environments because Maven Central was unreachable (Maven Wrapper distribution download failed). Test counts recorded for Days 1–3 come from the original developer-machine runs.

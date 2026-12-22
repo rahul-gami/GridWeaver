@@ -1,6 +1,7 @@
 package com.gridweaver.common;
 
 import com.gridweaver.config.GridWeaverProperties;
+import com.gridweaver.simulator.SimulatorService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.actuate.health.HealthEndpoint;
 import org.springframework.core.env.Environment;
@@ -25,17 +26,20 @@ public class HealthController {
     private final GridWeaverProperties properties;
     private final Environment environment;
     private final Clock clock;
+    private final ObjectProvider<SimulatorService> simulatorServiceProvider;
 
     public HealthController(
             ObjectProvider<HealthEndpoint> healthEndpointProvider,
             GridWeaverProperties properties,
             Environment environment,
-            Clock clock
+            Clock clock,
+            ObjectProvider<SimulatorService> simulatorServiceProvider
     ) {
         this.healthEndpointProvider = healthEndpointProvider;
         this.properties = properties;
         this.environment = environment;
         this.clock = clock;
+        this.simulatorServiceProvider = simulatorServiceProvider;
     }
 
     @GetMapping("/health")
@@ -55,7 +59,8 @@ public class HealthController {
         components.put("backend", overallStatus);
         components.put("kafka", "NOT_CONFIGURED");
         components.put("websocket", "NOT_CONFIGURED");
-        components.put("simulator", "AVAILABLE");
+        SimulatorService simulatorService = simulatorServiceProvider.getIfAvailable();
+        components.put("simulator", simulatorService != null ? simulatorService.status().status() : "AVAILABLE");
 
         return new HealthResponse(
                 overallStatus,

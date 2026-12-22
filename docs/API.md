@@ -1,6 +1,6 @@
 # GridWeaver API Contract
 
-**Status:** Updated through Day 7. All payloads describe the simulated GridWeaver development system; they do not control real electrical infrastructure.
+**Status:** Updated through Day 15. All payloads describe the simulated GridWeaver development system; they do not control real electrical infrastructure.
 
 ## Conventions
 
@@ -39,10 +39,14 @@ Validation and request errors use this envelope:
 | `POST` | `/api/telemetry` | Validate and synchronously apply one version-1 simulated device telemetry update. |
 | `POST` | `/api/simulator/start` | Start a bounded virtual-thread workload of simulated telemetry tasks. |
 | `GET` | `/api/simulator/status` | Return current run progress or the latest completed workload measurement. |
+| `POST` | `/api/simulator/stop` | Stop the active simulator workload safely. |
+| `GET` | `/api/dashboard/summary` | Return fleet, state, zone, generation and consumption summary. |
+| `GET` | `/api/zones` | Return deterministic zone-level surplus and deficit metrics. |
+| `GET` | `/api/metrics` | Return operational simulator and audit metrics. |
 
 ## POST `/api/telemetry`
 
-The telemetry ingestion path writes telemetry into the in-memory device registry. A direct HTTP ingestion request does not start a simulator workload, publish to Kafka, or transition a battery state. The simulator endpoint added on Day 5 schedules separate synthetic events through this same service.
+The telemetry ingestion path writes telemetry into the in-memory device registry. Direct HTTP ingestion and simulator tasks both use this service. Battery telemetry is evaluated by the telemetry guard policy and may transition a battery state through the Spring State Machine. It does not publish to Kafka or persist state durably.
 
 ### Request body (schema version 1)
 
@@ -112,7 +116,7 @@ Example battery update:
 - A mismatched zone, device type/event type, disabled device, or invalid battery percentage combination returns `400` with an actionable `message`.
 - An unregistered `deviceId` returns `404`.
 
-The telemetry API intentionally does not claim duplicate-event handling, durable event history, Kafka delivery, or out-of-order reconciliation. Those concerns will be added with the scheduled messaging and state-processing work.
+The telemetry API rejects duplicate `eventId` values while they remain in the bounded process-local deduplication window (10,000 most recent events). Durable event history, Kafka delivery and out-of-order reconciliation remain deferred to the messaging/storage phases.
 
 ## Other planned contract surface (not implemented yet)
 

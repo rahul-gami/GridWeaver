@@ -11,6 +11,10 @@ import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Validates and applies simulated telemetry to the backend-owned device registry.
@@ -22,6 +26,9 @@ import java.time.Instant;
 public class TelemetryIngestionService {
 
     private static final String APPLIED = "APPLIED";
+    private static final int DEDUP_CAPACITY = 10_000;
+    private final Set<String> processedEventIds = ConcurrentHashMap.newKeySet();
+    private final Deque<String> processedEventOrder = new ArrayDeque<>(DEDUP_CAPACITY);
 
     private final DeviceRegistry registry;
     private final GridWeaverProperties properties;
@@ -47,6 +54,7 @@ public class TelemetryIngestionService {
 
         DeviceRecord existing = registry.getById(telemetry.deviceId());
         validateDeviceCompatibility(existing.device(), telemetry);
+        reserveEventId(telemetry.eventId());
 
         DeviceRecord updated = registry.updateSnapshot(existing.device().deviceId(), current -> current.withTelemetry(
                 telemetry.occurredAt(),
@@ -88,6 +96,19 @@ public class TelemetryIngestionService {
         }
         if (device.deviceType() == DeviceType.SOLAR && telemetry.batteryPercent() != null) {
             throw new IllegalArgumentException("batteryPercent must be omitted for SOLAR telemetry");
+        }
+    }
+
+    private synchronized void reserveEventId(String eventId) {
+        if (eventId == null) {
+            return;
+        }
+        if (!processedEventIds.add(eventId)) {
+            throw new IllegalStateException("Duplicate telemetry eventId: " + eventId);
+        }
+        processedEventOrder.addLast(eventId);
+        while (processedEventOrder.size() > DEDUP_CAPACITY) {
+            processedEventIds.remove(processedEventOrder.removeFirst());
         }
     }
 }
