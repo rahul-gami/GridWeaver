@@ -2,6 +2,7 @@ package com.gridweaver.common;
 
 import com.gridweaver.config.GridWeaverProperties;
 import com.gridweaver.simulator.SimulatorService;
+import com.gridweaver.messaging.TelemetryKafkaPublisher;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.actuate.health.HealthEndpoint;
 import org.springframework.core.env.Environment;
@@ -27,19 +28,22 @@ public class HealthController {
     private final Environment environment;
     private final Clock clock;
     private final ObjectProvider<SimulatorService> simulatorServiceProvider;
+    private final ObjectProvider<TelemetryKafkaPublisher> kafkaPublisherProvider;
 
     public HealthController(
             ObjectProvider<HealthEndpoint> healthEndpointProvider,
             GridWeaverProperties properties,
             Environment environment,
             Clock clock,
-            ObjectProvider<SimulatorService> simulatorServiceProvider
+            ObjectProvider<SimulatorService> simulatorServiceProvider,
+            ObjectProvider<TelemetryKafkaPublisher> kafkaPublisherProvider
     ) {
         this.healthEndpointProvider = healthEndpointProvider;
         this.properties = properties;
         this.environment = environment;
         this.clock = clock;
         this.simulatorServiceProvider = simulatorServiceProvider;
+        this.kafkaPublisherProvider = kafkaPublisherProvider;
     }
 
     @GetMapping("/health")
@@ -57,7 +61,9 @@ public class HealthController {
 
         Map<String, String> components = new LinkedHashMap<>();
         components.put("backend", overallStatus);
-        components.put("kafka", "NOT_CONFIGURED");
+        components.put("kafka", kafkaPublisherProvider.getIfAvailable() != null
+                ? "CONFIGURED"
+                : "NOT_CONFIGURED");
         components.put("websocket", "NOT_CONFIGURED");
         SimulatorService simulatorService = simulatorServiceProvider.getIfAvailable();
         components.put("simulator", simulatorService != null ? simulatorService.status().status() : "AVAILABLE");

@@ -1,6 +1,6 @@
 # GridWeaver API Contract
 
-**Status:** Updated through Day 15. All payloads describe the simulated GridWeaver development system; they do not control real electrical infrastructure.
+**Status:** Updated through Day 17. All payloads describe the simulated GridWeaver development system; they do not control real electrical infrastructure.
 
 ## Conventions
 
@@ -117,6 +117,25 @@ Example battery update:
 - An unregistered `deviceId` returns `404`.
 
 The telemetry API rejects duplicate `eventId` values while they remain in the bounded process-local deduplication window (10,000 most recent events). Durable event history, Kafka delivery and out-of-order reconciliation remain deferred to the messaging/storage phases.
+
+## Kafka telemetry messaging (Days 16–17)
+
+Kafka messaging is disabled by default. Enable the Spring Kafka producer with:
+
+```bash
+cd backend
+KAFKA_ENABLED=true ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+Start the local broker from the repository root:
+
+```bash
+docker compose -f infra/docker-compose.yml up -d
+docker compose -f infra/docker-compose.yml ps
+docker compose -f infra/docker-compose.yml logs kafka-init
+```
+
+The version-1 `TelemetryIngestionRequest` is serialized with JSON to `gridweaver.telemetry`. `deviceId` is the Kafka message key for stable per-device partitioning. The producer uses acknowledged writes and retry configuration. Publishing is added after synchronous registry application; an asynchronous broker failure is logged and does not roll back the authoritative in-memory update.
 
 ## Other planned contract surface (not implemented yet)
 

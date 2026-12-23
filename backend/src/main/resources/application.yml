@@ -7,6 +7,15 @@ spring:
   threads:
     virtual:
       enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
+    producer:
+      acks: all
+      retries: 3
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
 
 server:
   port: ${SERVER_PORT:8080}
@@ -40,3 +49,7 @@ gridweaver:
     over-temperature-c: 60.0
     charge-surplus-kw: 0.5
     discharge-deficit-kw: 0.5
+  messaging:
+    kafka:
+      enabled: ${KAFKA_ENABLED:false}
+      topic: ${KAFKA_TELEMETRY_TOPIC:gridweaver.telemetry}

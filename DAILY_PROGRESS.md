@@ -25,6 +25,8 @@
 | 13 | 26 Dec 2026 | 21 Dec 2026 | React + Leaflet map foundation, four mock zones, device markers, inspector and backend polling | IMPLEMENTED; frontend build/lint pending | API polling + clearly labelled demo fallback; WebSocket not claimed | Not committed |
 | 14 | 27 Dec 2026 | 22 Dec 2026 | Advanced reliability, performance optimization, integration testing and load-audit verification | DONE | 90 backend tests passed; Java 21 10k/25k/50k benchmark completed; frontend lint/build passed | Not committed |
 | 15 | 28 Dec 2026 | 22 Dec 2026 | Final stabilization, REST and battery workflow verification, security review and documentation | DONE | Backend package, frontend lint/build and live startup verification passed | Not committed |
+| 16 | 29 Dec 2026 | 23 Dec 2026 | Kafka local infrastructure and broker configuration | DONE | Docker Compose KRaft broker configuration added; broker connection requires Docker runtime | Not committed |
+| 17 | 30 Dec 2026 | 23 Dec 2026 | Versioned telemetry topic and Kafka producer configuration | DONE | Producer, serialization configuration and publisher unit test added; broker send pending live verification | Not committed |
 
 ---
 

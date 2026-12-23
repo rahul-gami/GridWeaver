@@ -6,7 +6,9 @@ import com.gridweaver.device.DeviceRecord;
 import com.gridweaver.device.DeviceRegistry;
 import com.gridweaver.device.DeviceType;
 import com.gridweaver.battery.BatteryTelemetryService;
+import com.gridweaver.messaging.TelemetryKafkaPublisher;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -34,17 +36,23 @@ public class TelemetryIngestionService {
     private final GridWeaverProperties properties;
     private final Clock clock;
     private final BatteryTelemetryService batteryTelemetry;
+    private final TelemetryKafkaPublisher kafkaPublisher;
 
     @Autowired
     public TelemetryIngestionService(DeviceRegistry registry, GridWeaverProperties properties,
-                                     Clock clock, BatteryTelemetryService batteryTelemetry) {
-        this.registry = registry; this.properties = properties; this.clock = clock;
+                                     Clock clock, BatteryTelemetryService batteryTelemetry,
+                                     ObjectProvider<TelemetryKafkaPublisher> kafkaPublisherProvider) {
+        this.registry = registry;
+        this.properties = properties;
+        this.clock = clock;
         this.batteryTelemetry = batteryTelemetry;
+        this.kafkaPublisher = kafkaPublisherProvider.getIfAvailable();
     }
 
     /** Lightweight constructor retained for focused ingestion unit tests without a Spring state-machine context. */
     public TelemetryIngestionService(DeviceRegistry registry, GridWeaverProperties properties, Clock clock) {
-        this.registry = registry; this.properties = properties; this.clock = clock; this.batteryTelemetry = null;
+        this.registry = registry; this.properties = properties; this.clock = clock;
+        this.batteryTelemetry = null; this.kafkaPublisher = null;
     }
 
     public TelemetryIngestionResponse ingest(TelemetryIngestionRequest telemetry) {
@@ -67,6 +75,10 @@ public class TelemetryIngestionService {
             updated = batteryTelemetry.evaluate(existing.device().deviceId());
         }
         Instant processedAt = Instant.now(clock);
+
+        if (kafkaPublisher != null) {
+            kafkaPublisher.publish(telemetry);
+        }
 
         return new TelemetryIngestionResponse(
                 properties.environmentMode(),
