@@ -142,4 +142,23 @@ class TelemetryIngestionServiceTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Duplicate telemetry eventId: evt-duplicate-001");
     }
+
+    @Test
+    void rejectsOlderTelemetryFromKafka() {
+        TelemetryIngestionRequest newer = new TelemetryIngestionRequest(
+                "evt-newer-001", 1, "solar-zone-a-001", "zone-a", TelemetryEventType.SOLAR_TELEMETRY,
+                INITIAL_TIME.plusSeconds(60), 8.0, 0.2, null, 31.0
+        );
+        TelemetryIngestionRequest older = new TelemetryIngestionRequest(
+                "evt-older-001", 1, "solar-zone-a-001", "zone-a", TelemetryEventType.SOLAR_TELEMETRY,
+                INITIAL_TIME.plusSeconds(30), 6.0, 0.2, null, 31.0
+        );
+
+        service.ingestFromKafka(newer);
+
+        assertThatThrownBy(() -> service.ingestFromKafka(older))
+                .isInstanceOf(StaleTelemetryException.class)
+                .hasMessageContaining("Stale telemetry eventId: evt-older-001");
+        assertThat(registry.getById("solar-zone-a-001").status().generationKw()).isEqualTo(8.0);
+    }
 }

@@ -55,7 +55,16 @@ public class TelemetryIngestionService {
         this.batteryTelemetry = null; this.kafkaPublisher = null;
     }
 
-    public TelemetryIngestionResponse ingest(TelemetryIngestionRequest telemetry) {
+    public synchronized TelemetryIngestionResponse ingest(TelemetryIngestionRequest telemetry) {
+        return ingest(telemetry, true);
+    }
+
+    /** Kafka consumer entry point. It applies the event once but does not publish it again. */
+    public synchronized TelemetryIngestionResponse ingestFromKafka(TelemetryIngestionRequest telemetry) {
+        return ingest(telemetry, false);
+    }
+
+    private TelemetryIngestionResponse ingest(TelemetryIngestionRequest telemetry, boolean publishToKafka) {
         if (telemetry == null) {
             throw new IllegalArgumentException("telemetry payload must not be null");
         }
@@ -63,6 +72,14 @@ public class TelemetryIngestionService {
         DeviceRecord existing = registry.getById(telemetry.deviceId());
         validateDeviceCompatibility(existing.device(), telemetry);
         reserveEventId(telemetry.eventId());
+        if (!publishToKafka && telemetry.occurredAt().isBefore(existing.status().lastTelemetryAt())) {
+            throw new StaleTelemetryException(
+                    telemetry.eventId(),
+                    telemetry.deviceId(),
+                    telemetry.occurredAt(),
+                    existing.status().lastTelemetryAt()
+            );
+        }
 
         DeviceRecord updated = registry.updateSnapshot(existing.device().deviceId(), current -> current.withTelemetry(
                 telemetry.occurredAt(),
@@ -76,7 +93,7 @@ public class TelemetryIngestionService {
         }
         Instant processedAt = Instant.now(clock);
 
-        if (kafkaPublisher != null) {
+        if (publishToKafka && kafkaPublisher != null) {
             kafkaPublisher.publish(telemetry);
         }
 

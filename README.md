@@ -156,7 +156,7 @@ A workload result is not a benchmark claim until the script has completed succes
 
 ## Planned Roadmap
 
-- Kafka event publishing/consumption with versioned messages and duplicate handling.
+- Live broker delivery verification and end-to-end Kafka integration.
 - WebSocket live updates and reconnect indicators.
 - WebSocket live updates and reconnect indicators.
 - Regional surplus/deficit balancing and simulated energy heatmaps.

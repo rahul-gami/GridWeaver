@@ -27,6 +27,7 @@
 | 15 | 28 Dec 2026 | 22 Dec 2026 | Final stabilization, REST and battery workflow verification, security review and documentation | DONE | Backend package, frontend lint/build and live startup verification passed | Not committed |
 | 16 | 29 Dec 2026 | 23 Dec 2026 | Kafka local infrastructure and broker configuration | DONE | Docker Compose KRaft broker configuration added; broker connection requires Docker runtime | Not committed |
 | 17 | 30 Dec 2026 | 23 Dec 2026 | Versioned telemetry topic and Kafka producer configuration | DONE | Producer, serialization configuration and publisher unit test added; broker send pending live verification | Not committed |
+| 18 | 31 Dec 2026 | 24 Dec 2026 | Kafka consumer pipeline, duplicate/out-of-order handling and dead-letter recovery | DONE | Backend suite passes; stale-event and duplicate Kafka behavior covered; live broker verification pending Docker runtime | Not committed |
 
 ---
 
@@ -174,6 +175,13 @@
 - **Benchmarks:** Java 21 10k/25k/50k matrix completed with 10k/25k/50k peak concurrency and zero failures.
 - **Commit:** Not created automatically; commit/push requires explicit approval.
 - **Remaining:** Kafka, WebSocket, durable event storage and regional balancing remain deferred roadmap work.
+
+### Day 18 — Kafka Consumer Processing and Recovery
+- **Executed:** 24 December 2026
+- **Implemented:** Conditional Kafka consumer for `gridweaver.telemetry`, manual acknowledgement, Kafka-only out-of-order rejection, duplicate event acknowledgement, and dead-letter publishing after bounded retries.
+- **Isolation:** Kafka-consumed events use an ingest path that applies telemetry without publishing back to Kafka, preventing a REST-to-Kafka-to-consumer feedback loop.
+- **Verification:** Backend Maven suite passes with the new stale-event test. Backend package and Docker Compose configuration validation pass.
+- **Boundary:** End-to-end broker delivery still requires a running Docker/Kafka runtime.
 
 ## Verification Notes
 - Backend tests could not be executed in the packaging/preparation environments because Maven Central was unreachable (Maven Wrapper distribution download failed). Test counts recorded for Days 1–3 come from the original developer-machine runs.
