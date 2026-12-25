@@ -64,7 +64,7 @@ public class HealthController {
         components.put("kafka", kafkaPublisherProvider.getIfAvailable() != null
                 ? "CONFIGURED"
                 : "NOT_CONFIGURED");
-        components.put("websocket", "NOT_CONFIGURED");
+        components.put("websocket", "CONFIGURED");
         SimulatorService simulatorService = simulatorServiceProvider.getIfAvailable();
         components.put("simulator", simulatorService != null ? simulatorService.status().status() : "AVAILABLE");
 

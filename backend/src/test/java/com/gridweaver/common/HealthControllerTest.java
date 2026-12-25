@@ -42,7 +42,7 @@ class HealthControllerTest {
                 .andExpect(jsonPath("$.activeProfiles", hasItem("test")))
                 .andExpect(jsonPath("$.components.backend").value("UP"))
                 .andExpect(jsonPath("$.components.kafka").value("NOT_CONFIGURED"))
-                .andExpect(jsonPath("$.components.websocket").value("NOT_CONFIGURED"))
+                .andExpect(jsonPath("$.components.websocket").value("CONFIGURED"))
                 .andExpect(jsonPath("$.components.simulator").value("AVAILABLE"))
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
     }

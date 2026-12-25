@@ -11,7 +11,7 @@ The long-term goal is to build a microgrid state engine that can process concurr
 
 The roadmap describes future capabilities; the implementation status below is limited to code present in this repository.
 
-## Progress Through Day 15
+## Progress Through Day 20
 
 | Day | Focus | Current status |
 |---|---|---|
@@ -30,6 +30,11 @@ The roadmap describes future capabilities; the implementation status below is li
 | 13 | React + Leaflet GIS map, status markers, zones, device inspector and REST polling | Implemented; frontend lint/build pending |
 | 14 | Reliability, performance optimization, integration testing and benchmark hardening | Implemented; Java 21 10k/25k/50k matrix executed |
 | 15 | Final stabilization, REST verification, security review and professional documentation | Implemented; full verification complete |
+| 16 | Kafka local infrastructure and broker configuration | Implemented; Docker live broker verification pending |
+| 17 | Versioned Kafka telemetry topic and producer configuration | Implemented; live broker send pending |
+| 18 | Kafka consumer pipeline, stale/duplicate handling and dead-letter recovery | Implemented; backend tests pass |
+| 19 | STOMP/WebSocket gateway and live dashboard updates | Implemented; reconnect and live device topics added |
+| 20 | Dashboard KPI refresh and searchable Device Explorer | Implemented; lint/build passed |
 
 See [`DAILY_PROGRESS.md`](./DAILY_PROGRESS.md), [`PROJECT_PLAN.md`](./PROJECT_PLAN.md), [`docs/WEEK1_CHECKPOINT.md`](./docs/WEEK1_CHECKPOINT.md), [`docs/STATE_MACHINE.md`](./docs/STATE_MACHINE.md) and [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md).
 

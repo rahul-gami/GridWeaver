@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Client } from '@stomp/stompjs';
 import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from 'react-leaflet';
 import type { LatLngBoundsExpression } from 'leaflet';
 
@@ -18,6 +19,7 @@ interface Device {
   status: DeviceStatus;
 }
 interface DeviceResponse { dataMode: string; total: number; timestamp: string; devices: Device[] }
+interface DeviceUpdateResponse { devices: Device[]; timestamp: string }
 
 const fallbackDevices: Device[] = [
   ['solar-zone-a-001','SOLAR','zone-a',13.0185,77.5712,'IDLE',8.4,0.2,null,31.4],
@@ -66,6 +68,7 @@ function App() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [retryVersion, setRetryVersion] = useState(0);
   const [filter, setFilter] = useState<'ALL' | DeviceType>('ALL');
+  const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState(new Date());
 
@@ -98,7 +101,49 @@ function App() {
     return () => { alive = false; window.clearInterval(timer); };
   }, [retryVersion]);
 
-  const visible = useMemo(() => devices.filter((item) => filter === 'ALL' || item.device.deviceType === filter), [devices, filter]);
+  useEffect(() => {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const socketUrl = `${protocol}//${window.location.hostname}:8080/ws`;
+    const client = new Client({
+      brokerURL: socketUrl,
+      reconnectDelay: 3000,
+      onConnect: () => {
+        setConnection('CONNECTED');
+        setApiError(null);
+        client.subscribe('/topic/devices', (message) => {
+          const payload = JSON.parse(message.body) as DeviceUpdateResponse;
+          if (Array.isArray(payload.devices)) {
+            setDevices(payload.devices);
+            setSource('API');
+            const timestamp = new Date(payload.timestamp);
+            setLastUpdated(Number.isNaN(timestamp.getTime()) ? new Date() : timestamp);
+          }
+        });
+        client.subscribe('/topic/dashboard', (message) => {
+          const payload = JSON.parse(message.body) as { timestamp: string };
+          const timestamp = new Date(payload.timestamp);
+          setLastUpdated(Number.isNaN(timestamp.getTime()) ? new Date() : timestamp);
+        });
+      },
+      onStompError: () => {
+        setConnection('DEMO DATA');
+      },
+      onWebSocketClose: () => {
+        setConnection((current) => current === 'CONNECTED' ? 'DEMO DATA' : current);
+      },
+    });
+    client.activate();
+    return () => { void client.deactivate(); };
+  }, []);
+
+  const visible = useMemo(() => devices.filter((item) => {
+    const matchesType = filter === 'ALL' || item.device.deviceType === filter;
+    const query = search.trim().toLowerCase();
+    const matchesSearch = query.length === 0
+      || item.device.deviceId.toLowerCase().includes(query)
+      || item.device.zoneId.toLowerCase().includes(query);
+    return matchesType && matchesSearch;
+  }), [devices, filter, search]);
   const selected = devices.find((item) => item.device.deviceId === selectedId) ?? null;
 
   const counts = useMemo(() => ({
@@ -148,7 +193,29 @@ function App() {
           </div>
         </aside>
       </section>
-      <footer className="footer"><span>GRIDWEAVER STATE ENGINE <b>·</b> DAY 13 MAP FOUNDATION</span><span>NO REAL GRID CONTROL · {source === 'API' ? 'BACKEND AUTHORITATIVE' : 'LOCAL DEMO FALLBACK'}</span></footer>
+      <section className="panel device-explorer" aria-label="Device Explorer">
+        <div className="panel-heading">
+          <div><span className="eyebrow">DEVICE EXPLORER</span><h2>Registered nodes</h2></div>
+          <input className="device-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search device or zone" aria-label="Search devices" />
+        </div>
+        <div className="device-table-wrap">
+          <table className="device-table">
+            <thead><tr><th>Device</th><th>Zone</th><th>Type</th><th>State</th><th>Generation</th><th>Consumption</th><th>Battery</th><th>Temperature</th></tr></thead>
+            <tbody>
+              {visible.map((item) => (
+                <tr key={item.device.deviceId} className={selectedId === item.device.deviceId ? 'selected' : ''} onClick={() => setSelectedId(item.device.deviceId)}>
+                  <td><strong>{item.device.deviceId}</strong></td><td>{item.device.zoneId}</td><td>{item.device.deviceType}</td>
+                  <td><span className="state-pill"><i style={{ background: stateColor[item.status.currentState] }}/>{item.status.currentState}</span></td>
+                  <td>{item.status.generationKw.toFixed(1)} kW</td><td>{item.status.consumptionKw.toFixed(1)} kW</td>
+                  <td>{item.status.batteryPercent === null ? '—' : `${item.status.batteryPercent.toFixed(1)}%`}</td><td>{item.status.temperatureC.toFixed(1)} °C</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {visible.length === 0 && <p className="empty-hint">No devices match the current filters.</p>}
+      </section>
+      <footer className="footer"><span>GRIDWEAVER STATE ENGINE <b>·</b> DAY 20 DEVICE EXPLORER</span><span>NO REAL GRID CONTROL · {source === 'API' ? 'BACKEND AUTHORITATIVE' : 'LOCAL DEMO FALLBACK'}</span></footer>
     </main>
   );
 }

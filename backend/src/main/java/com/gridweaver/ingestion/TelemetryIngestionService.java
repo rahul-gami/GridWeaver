@@ -7,6 +7,7 @@ import com.gridweaver.device.DeviceRegistry;
 import com.gridweaver.device.DeviceType;
 import com.gridweaver.battery.BatteryTelemetryService;
 import com.gridweaver.messaging.TelemetryKafkaPublisher;
+import com.gridweaver.websocket.DeviceUpdatePublisher;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
@@ -37,22 +38,25 @@ public class TelemetryIngestionService {
     private final Clock clock;
     private final BatteryTelemetryService batteryTelemetry;
     private final TelemetryKafkaPublisher kafkaPublisher;
+    private final DeviceUpdatePublisher deviceUpdatePublisher;
 
     @Autowired
     public TelemetryIngestionService(DeviceRegistry registry, GridWeaverProperties properties,
                                      Clock clock, BatteryTelemetryService batteryTelemetry,
-                                     ObjectProvider<TelemetryKafkaPublisher> kafkaPublisherProvider) {
+                                     ObjectProvider<TelemetryKafkaPublisher> kafkaPublisherProvider,
+                                     ObjectProvider<DeviceUpdatePublisher> deviceUpdatePublisherProvider) {
         this.registry = registry;
         this.properties = properties;
         this.clock = clock;
         this.batteryTelemetry = batteryTelemetry;
         this.kafkaPublisher = kafkaPublisherProvider.getIfAvailable();
+        this.deviceUpdatePublisher = deviceUpdatePublisherProvider.getIfAvailable();
     }
 
     /** Lightweight constructor retained for focused ingestion unit tests without a Spring state-machine context. */
     public TelemetryIngestionService(DeviceRegistry registry, GridWeaverProperties properties, Clock clock) {
         this.registry = registry; this.properties = properties; this.clock = clock;
-        this.batteryTelemetry = null; this.kafkaPublisher = null;
+        this.batteryTelemetry = null; this.kafkaPublisher = null; this.deviceUpdatePublisher = null;
     }
 
     public synchronized TelemetryIngestionResponse ingest(TelemetryIngestionRequest telemetry) {
@@ -95,6 +99,9 @@ public class TelemetryIngestionService {
 
         if (publishToKafka && kafkaPublisher != null) {
             kafkaPublisher.publish(telemetry);
+        }
+        if (deviceUpdatePublisher != null) {
+            deviceUpdatePublisher.publishDeviceUpdate();
         }
 
         return new TelemetryIngestionResponse(

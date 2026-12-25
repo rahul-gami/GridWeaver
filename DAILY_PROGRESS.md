@@ -28,6 +28,8 @@
 | 16 | 29 Dec 2026 | 23 Dec 2026 | Kafka local infrastructure and broker configuration | DONE | Docker Compose KRaft broker configuration added; broker connection requires Docker runtime | Not committed |
 | 17 | 30 Dec 2026 | 23 Dec 2026 | Versioned telemetry topic and Kafka producer configuration | DONE | Producer, serialization configuration and publisher unit test added; broker send pending live verification | Not committed |
 | 18 | 31 Dec 2026 | 24 Dec 2026 | Kafka consumer pipeline, duplicate/out-of-order handling and dead-letter recovery | DONE | Backend suite passes; stale-event and duplicate Kafka behavior covered; live broker verification pending Docker runtime | Not committed |
+| 19 | 1 Jan 2027 | 25 Dec 2026 | STOMP/WebSocket gateway and live browser device updates | DONE | Backend suite 92/92; STOMP endpoints, device/dashboard topics and reconnect UI verified by build | Not committed |
+| 20 | 2 Jan 2027 | 25 Dec 2026 | Dashboard KPI refresh and searchable Device Explorer | DONE | Backend suite 92/92; frontend lint/build passed; Device Explorer and live state refresh implemented | Not committed |
 
 ---
 
