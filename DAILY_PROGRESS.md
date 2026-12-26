@@ -30,6 +30,7 @@
 | 18 | 31 Dec 2026 | 24 Dec 2026 | Kafka consumer pipeline, duplicate/out-of-order handling and dead-letter recovery | DONE | Backend suite passes; stale-event and duplicate Kafka behavior covered; live broker verification pending Docker runtime | Not committed |
 | 19 | 1 Jan 2027 | 25 Dec 2026 | STOMP/WebSocket gateway and live browser device updates | DONE | Backend suite 92/92; STOMP endpoints, device/dashboard topics and reconnect UI verified by build | Not committed |
 | 20 | 2 Jan 2027 | 25 Dec 2026 | Dashboard KPI refresh and searchable Device Explorer | DONE | Backend suite 92/92; frontend lint/build passed; Device Explorer and live state refresh implemented | Not committed |
+| 21 | 3 Jan 2027 | 26 Dec 2026 | Analytics generation/consumption trend charts with session history and kilowatt units | DONE | Backend suite 92/92; frontend ESLint and Vite production build passed | Pending final commit |
 
 ---
 
@@ -184,6 +185,12 @@
 - **Isolation:** Kafka-consumed events use an ingest path that applies telemetry without publishing back to Kafka, preventing a REST-to-Kafka-to-consumer feedback loop.
 - **Verification:** Backend Maven suite passes with the new stale-event test. Backend package and Docker Compose configuration validation pass.
 - **Boundary:** End-to-end broker delivery still requires a running Docker/Kafka runtime.
+
+### Day 21 — Analytics Trends
+- **Executed:** 26 December 2026
+- **Implemented:** Generation and consumption SVG trend charts in the operations dashboard, 12-point and 24-point session-history controls, latest-value summaries, kilowatt (`kW`) labels, and an explicit seeded/live trend mode indicator.
+- **Verification:** Backend Maven suite passed with 92 tests. Frontend ESLint and the Vite/TypeScript production build passed.
+- **Boundary:** Trend history is session-local and bounded to 24 points; it is not a persistent historical timeseries service.
 
 ## Verification Notes
 - Backend tests could not be executed in the packaging/preparation environments because Maven Central was unreachable (Maven Wrapper distribution download failed). Test counts recorded for Days 1–3 come from the original developer-machine runs.

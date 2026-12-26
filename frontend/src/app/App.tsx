@@ -20,6 +20,21 @@ interface Device {
 }
 interface DeviceResponse { dataMode: string; total: number; timestamp: string; devices: Device[] }
 interface DeviceUpdateResponse { devices: Device[]; timestamp: string }
+interface TrendPoint { timestamp: number; generationKw: number; consumptionKw: number }
+
+function createSeedTrend(): TrendPoint[] {
+  const now = Date.now();
+  const generation = fallbackDevices
+    .filter((item) => item.device.deviceType === 'SOLAR')
+    .reduce((sum, item) => sum + item.status.generationKw, 0);
+  const consumption = fallbackDevices
+    .reduce((sum, item) => sum + item.status.consumptionKw, 0);
+  return Array.from({ length: 12 }, (_, index) => ({
+    timestamp: now - (11 - index) * 300_000,
+    generationKw: Number((generation * (0.94 + (index % 4) * 0.018)).toFixed(2)),
+    consumptionKw: Number((consumption * (0.92 + ((index + 2) % 5) * 0.028)).toFixed(2)),
+  }));
+}
 
 const fallbackDevices: Device[] = [
   ['solar-zone-a-001','SOLAR','zone-a',13.0185,77.5712,'IDLE',8.4,0.2,null,31.4],
@@ -71,6 +86,8 @@ function App() {
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState(new Date());
+  const [trendHistory, setTrendHistory] = useState<TrendPoint[]>(createSeedTrend);
+  const [trendWindow, setTrendWindow] = useState<12 | 24>(12);
 
   useEffect(() => {
     let alive = true;
@@ -156,6 +173,16 @@ function App() {
     consumption: devices.reduce((sum, item) => sum + item.status.consumptionKw, 0),
   }), [devices]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setTrendHistory((current) => [
+        ...current,
+        { timestamp: Date.now(), generationKw: counts.generation, consumptionKw: counts.consumption },
+      ].slice(-24));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [counts.generation, counts.consumption]);
+
   return (
     <main className="gw-dashboard">
       <header className="topbar">
@@ -169,6 +196,28 @@ function App() {
         <Metric label="Solar generation" value={`${counts.generation.toFixed(1)} kW`} note="Simulated aggregate output" icon="☀" />
         <Metric label="Consumption" value={`${counts.consumption.toFixed(1)} kW`} note="Simulated aggregate demand" icon="⌁" />
         <Metric label="Active alerts" value={String(counts.faults).padStart(2, '0')} note={`${counts.charging} charging · ${counts.discharging} discharging`} icon="△" alert={counts.faults > 0} />
+      </section>
+      <section className="analytics-grid" aria-label="Analytics trends">
+        <div className="panel analytics-panel">
+          <div className="panel-heading">
+            <div><span className="eyebrow">ANALYTICS / ENERGY TREND</span><h2>Generation and consumption</h2></div>
+            <div className="trend-actions" aria-label="Trend history window">
+              {([12, 24] as const).map((windowSize) => (
+                <button type="button" key={windowSize} className={trendWindow === windowSize ? 'active' : ''} onClick={() => setTrendWindow(windowSize)}>
+                  {windowSize === 12 ? '12 pts' : '24 pts'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="trend-chart-wrap">
+            <TrendChart points={trendHistory.slice(-trendWindow)} />
+          </div>
+          <div className="trend-footer">
+            <span><i className="generation-key"/>GENERATION <b>kW</b></span>
+            <span><i className="consumption-key"/>CONSUMPTION <b>kW</b></span>
+            <span className="trend-mode">{source === 'API' ? 'LIVE SESSION + BACKEND STATE' : 'SEEDED PREVIEW TREND'}</span>
+          </div>
+        </div>
       </section>
       <section className="workspace-grid">
         <div className="map-panel">
@@ -215,10 +264,73 @@ function App() {
         </div>
         {visible.length === 0 && <p className="empty-hint">No devices match the current filters.</p>}
       </section>
-      <footer className="footer"><span>GRIDWEAVER STATE ENGINE <b>·</b> DAY 20 DEVICE EXPLORER</span><span>NO REAL GRID CONTROL · {source === 'API' ? 'BACKEND AUTHORITATIVE' : 'LOCAL DEMO FALLBACK'}</span></footer>
+      <footer className="footer"><span>GRIDWEAVER STATE ENGINE <b>·</b> DAY 21 ANALYTICS</span><span>NO REAL GRID CONTROL · {source === 'API' ? 'BACKEND AUTHORITATIVE' : 'LOCAL DEMO FALLBACK'}</span></footer>
     </main>
   );
 }
 function Metric({ label, value, note, icon, alert = false }: { label: string; value: string; note: string; icon: string; alert?: boolean }) { return <article className={`metric-card ${alert ? 'metric-alert' : ''}`}><div className="metric-top"><span>{label}</span><b>{icon}</b></div><strong>{value}</strong><small>{note}</small></article>; }
 function Detail({ label, value }: { label: string; value: string }) { return <div className="detail-item"><span>{label}</span><b>{value}</b></div>; }
+function TrendChart({ points }: { points: TrendPoint[] }) {
+  const width = 900;
+  const height = 190;
+  const left = 52;
+  const right = 18;
+  const top = 16;
+  const bottom = 28;
+  const chartWidth = width - left - right;
+  const chartHeight = height - top - bottom;
+  const maximum = Math.max(
+    1,
+    ...points.flatMap((point) => [point.generationKw, point.consumptionKw]),
+  );
+  const ceiling = Math.ceil(maximum / 10) * 10;
+  const x = (index: number) => points.length <= 1
+    ? left + chartWidth / 2
+    : left + (index / (points.length - 1)) * chartWidth;
+  const y = (value: number) => top + chartHeight - (value / ceiling) * chartHeight;
+  const generationPath = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${x(index)} ${y(point.generationKw)}`).join(' ');
+  const consumptionPath = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${x(index)} ${y(point.consumptionKw)}`).join(' ');
+  const latest = points.at(-1);
+
+  return (
+    <div className="trend-chart">
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Simulated generation and consumption trend in kilowatts">
+        {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+          const lineY = top + chartHeight * ratio;
+          const label = ceiling * (1 - ratio);
+          return (
+            <g key={ratio}>
+              <line x1={left} x2={width - right} y1={lineY} y2={lineY} className="chart-grid-line" />
+              <text x={left - 10} y={lineY + 4} textAnchor="end" className="chart-axis-label">{label.toFixed(0)}</text>
+            </g>
+          );
+        })}
+        {points.length > 0 && (
+          <>
+            <path d={generationPath} className="generation-line" />
+            <path d={consumptionPath} className="consumption-line" />
+            {points.map((point, index) => (
+              <g key={point.timestamp}>
+                <circle cx={x(index)} cy={y(point.generationKw)} r="2.5" className="generation-dot" />
+                <circle cx={x(index)} cy={y(point.consumptionKw)} r="2.5" className="consumption-dot" />
+              </g>
+            ))}
+          </>
+        )}
+        {points.length > 1 && (
+          <>
+            <text x={left} y={height - 7} className="chart-axis-label">{new Date(points[0].timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</text>
+            <text x={width - right} y={height - 7} textAnchor="end" className="chart-axis-label">{new Date(points[points.length - 1].timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</text>
+          </>
+        )}
+      </svg>
+      {latest && (
+        <div className="trend-values" aria-live="polite">
+          <span><small>LATEST GENERATION</small><b>{latest.generationKw.toFixed(1)} kW</b></span>
+          <span><small>LATEST CONSUMPTION</small><b>{latest.consumptionKw.toFixed(1)} kW</b></span>
+        </div>
+      )}
+    </div>
+  );
+}
 export default App;
