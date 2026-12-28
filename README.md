@@ -182,3 +182,77 @@ A workload result is not a benchmark claim until the script has completed succes
 ## Day 9–13 delivery
 
 See [`docs/DAY9-13_IMPLEMENTATION.md`](./docs/DAY9-13_IMPLEMENTATION.md) for the implementation details, commands and verification boundaries. The Day 13 map polls the REST API; WebSocket live streaming, heatmaps, Kafka persistence and regional balancing are later milestones.
+
+## Operational Architecture and Verification Guide
+
+### 1. Backend Architecture
+- The backend is built using Java and Spring Boot.
+- Spring Boot provides the application and REST API infrastructure.
+- Maven manages backend dependencies and build operations.
+- Java virtual threads support concurrent task execution.
+- The device registry manages simulated microgrid devices.
+- Device information is exposed through REST endpoints.
+- Battery operations follow an explicit state-machine model.
+- Telemetry data is processed through the backend services.
+- Validation is applied to incoming telemetry requests.
+- Backend tests help verify application behaviour.
+
+### 2. Battery and Device Management
+- Each simulated device maintains its own device information.
+- Battery states include IDLE, CHARGING, DISCHARGING and FAULT.
+- Battery transitions are evaluated through defined rules.
+- Fault conditions receive priority over normal operations.
+- Battery reset operations use an explicit API request.
+- Telemetry decisions consider configured battery conditions.
+- Accepted and rejected events can be recorded.
+- The battery audit journal is process-local and bounded.
+- The in-memory audit journal does not survive application restarts.
+- Device status can be inspected through the REST API.
+
+### 3. Telemetry and Event Processing
+- Telemetry ingestion is handled by backend services.
+- Incoming telemetry follows a defined request structure.
+- Kafka infrastructure is included in the project architecture.
+- Telemetry events use a versioned event approach.
+- Kafka producer and consumer components support event processing.
+- Duplicate and stale event handling is part of the consumer pipeline.
+- Dead-letter recovery is included in the documented event workflow.
+- WebSocket and STOMP support live dashboard communication.
+- Live updates depend on the required backend infrastructure being available.
+- Integration testing should verify the complete event-processing pipeline.
+
+### 4. Frontend Dashboard
+- The frontend uses React and TypeScript.
+- Vite provides the frontend development and build environment.
+- Leaflet is used for geographical device visualisation.
+- React-Leaflet connects map functionality with React components.
+- The dashboard presents simulated microgrid device information.
+- Device markers represent their geographical positions.
+- Zone information helps organise devices.
+- The Device Explorer supports device discovery.
+- Dashboard components display relevant operational information.
+- Frontend validation includes linting and production builds.
+
+### 5. Performance and Reliability
+- The project includes a repeatable simulator load-audit script.
+- The load audit supports 10,000, 25,000 and 50,000 task configurations.
+- Performance measurements depend on the machine running the audit.
+- Benchmark JSON files preserve recorded execution results.
+- JVM memory information can be collected through Actuator.
+- Thread and CPU metrics support runtime observation.
+- Reliability testing should include concurrent device operations.
+- Recovery behaviour should be checked after service interruptions.
+- Repeated requests should not create inconsistent device states.
+- Performance claims must be supported by retained benchmark results.
+
+### 6. Build, Testing and Delivery
+- Run backend tests before considering a backend change complete.
+- Run frontend lint checks after frontend modifications.
+- Run TypeScript validation to detect type errors.
+- Run the Vite production build to verify frontend compilation.
+- Verify important REST endpoints after integration changes.
+- Test Kafka using a running broker before claiming live delivery.
+- Verify WebSocket updates with an actual connected dashboard.
+- Review application logs for unexpected errors.
+- Check configuration files for accidental secret exposure.
+- Keep project documentation aligned with the actual implementation.
