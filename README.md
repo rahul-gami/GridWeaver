@@ -256,3 +256,78 @@ See [`docs/DAY9-13_IMPLEMENTATION.md`](./docs/DAY9-13_IMPLEMENTATION.md) for the
 - Review application logs for unexpected errors.
 - Check configuration files for accidental secret exposure.
 - Keep project documentation aligned with the actual implementation.
+
+
+## Monitoring, Deployment and System Operations
+
+### 7. Monitoring and Observability
+- Spring Boot Actuator provides application monitoring endpoints.
+- Health information helps identify application availability.
+- JVM metrics provide runtime memory information.
+- Thread metrics help observe concurrent execution.
+- CPU metrics provide information about processor utilisation.
+- Simulator responses include execution statistics.
+- Latency measurements help evaluate task performance.
+- Operational metrics support dashboard monitoring.
+- Application logs help identify unexpected behaviour.
+- Monitoring results should be reviewed during performance testing.
+
+### 8. REST API Usage
+- REST endpoints provide access to device information.
+- Health endpoints support application availability checks.
+- Device endpoints expose registered device records.
+- Telemetry endpoints accept validated telemetry requests.
+- Battery reset endpoints handle explicit reset operations.
+- Event endpoints expose available battery audit records.
+- Simulator endpoints control simulated workload execution.
+- Dashboard endpoints provide aggregated operational information.
+- Zone endpoints expose geographical zone information.
+- API responses should be validated during integration testing.
+
+### 9. Local Development and Deployment
+- Java 21 is the intended backend runtime.
+- Maven Wrapper provides consistent Maven execution.
+- Node.js and npm are required for frontend development.
+- Install frontend dependencies using npm install.
+- Start the backend using the Maven Wrapper.
+- Start the frontend using the Vite development server.
+- Docker Compose provides local infrastructure configuration.
+- Kafka-dependent features require an available Kafka broker.
+- Environment-specific settings should remain outside source code.
+- Production deployment requires environment-specific configuration.
+
+### 10. Reliability and Error Handling
+- Incoming requests should be validated before processing.
+- Invalid requests should return meaningful error responses.
+- Missing devices should be handled through defined exceptions.
+- Stale telemetry should not silently overwrite newer device information.
+- Battery transition rules protect valid device states.
+- Concurrent operations should preserve consistent device information.
+- Simulator execution should report completed and failed tasks.
+- Kafka failures should be handled through configured error handling.
+- WebSocket clients should support connection recovery.
+- Integration tests should cover important failure scenarios.
+
+### 11. Project Limitations and Scope
+- GridWeaver currently represents a simulated microgrid environment.
+- It does not directly control physical electrical infrastructure.
+- Simulated telemetry does not represent certified sensor measurements.
+- Benchmark results depend on the execution environment.
+- In-memory device information is not equivalent to durable storage.
+- Process-local audit records can be lost after restart.
+- Kafka functionality requires external broker availability.
+- Live dashboard updates require an active WebSocket connection.
+- Production readiness requires additional operational validation.
+- Future improvements should preserve existing tested behaviour.
+
+### 12. Development Guidelines
+- Keep backend and frontend API contracts synchronised.
+- Add automated tests when introducing new functionality.
+- Maintain clear separation between application components.
+- Avoid committing credentials or private configuration.
+- Update documentation whenever implementation behaviour changes.
+- Retain genuine benchmark results for performance comparisons.
+- Review build output before creating a release.
+- Verify important features after every major integration.
+- Keep the main branch in a buildable state.
+- Document known limitations and unfinished work clearly.
