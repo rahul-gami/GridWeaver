@@ -23,7 +23,7 @@ import java.util.List;
  * in the supplied snapshot, sends the event, reads the resulting state and stops the machine. The registry
  * remains the authoritative store of device state; the machine only decides whether a transition is legal.</p>
  *
- * <p>Creating a machine per evaluation is simple and thread-safe, but it has a cost. Day 11 and Day 12 measure
+ * <p>Creating a machine per evaluation is simple and thread-safe, but it has a measurable cost. Load audits
  * that cost under load before the machine is wired into the telemetry path.</p>
  */
 @Service

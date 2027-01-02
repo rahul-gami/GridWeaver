@@ -1,6 +1,6 @@
 # GridWeaver API Contract
 
-**Status:** Updated through Day 17. All payloads describe the simulated GridWeaver development system; they do not control real electrical infrastructure.
+**Status:** Current project API reference. All payloads describe the simulated GridWeaver system; they do not control real electrical infrastructure.
 
 ## Conventions
 
@@ -43,6 +43,10 @@ Validation and request errors use this envelope:
 | `GET` | `/api/dashboard/summary` | Return fleet, state, zone, generation and consumption summary. |
 | `GET` | `/api/zones` | Return deterministic zone-level surplus and deficit metrics. |
 | `GET` | `/api/metrics` | Return operational simulator and audit metrics. |
+| `GET` | `/api/dashboard/heatmap` | Return simulated zone heatmap intensities in kW. |
+| `GET` | `/api/balancing` | Calculate deterministic regional balancing decisions. |
+| `GET` | `/api/balancing/decisions` | Return recent balancing audit decisions. |
+| `GET` | `/api/events/center` | Return filterable Event Center records. |
 
 ## POST `/api/telemetry`
 
@@ -118,7 +122,7 @@ Example battery update:
 
 The telemetry API rejects duplicate `eventId` values while they remain in the bounded process-local deduplication window (10,000 most recent events). Durable event history, Kafka delivery and out-of-order reconciliation remain deferred to the messaging/storage phases.
 
-## Kafka telemetry messaging (Days 16–17)
+## Kafka telemetry messaging
 
 Kafka messaging is disabled by default. Enable the Spring Kafka producer with:
 
@@ -137,20 +141,19 @@ docker compose -f infra/docker-compose.yml logs kafka-init
 
 The version-1 `TelemetryIngestionRequest` is serialized with JSON to `gridweaver.telemetry`. `deviceId` is the Kafka message key for stable per-device partitioning. The producer uses acknowledged writes and retry configuration. Publishing is added after synchronous registry application; an asynchronous broker failure is logged and does not roll back the authoritative in-memory update.
 
-## Other planned contract surface (not implemented yet)
+## Heatmap, balancing and Event Center
 
-These routes are reserved from the master blueprint and are listed to keep frontend/backend planning synchronized. They are not available in the current application.
+`GET /api/dashboard/heatmap` returns one record per zone with generation, consumption,
+intensity and `LOW`, `MEDIUM`, or `HIGH` level. `GET /api/balancing` performs deterministic
+surplus-to-deficit matching, using `gridweaver.balancing.default-transfer-limit-kw` and
+`minimum-surplus-kw`. Decisions are advisory in the simulated system and are not physical control.
 
-| Method | Planned path | Later responsibility |
-| --- | --- | --- |
-| `GET` | `/api/dashboard/summary` | Current generation, consumption, grid stability, and device totals. |
-| `POST` | `/api/simulator/stop` | Stop a running simulation safely. |
-| `GET` | `/api/zones` | Zone metrics and balancing status. |
-| `GET` | `/api/events` | Paginated event history. |
-| `GET` | `/api/metrics` | Dashboard and test operational metrics. |
+`GET /api/events/center?severity=CRITICAL&zoneId=zone-a&limit=100` returns bounded
+newest-first event records. Supported severities are `INFO`, `WARNING`, and `CRITICAL`.
+The same endpoint supports `eventType` filtering.
 
 
-## Virtual-thread simulator (Day 5–7)
+## Virtual-thread simulator
 
 The simulator runs synthetic telemetry through the same `TelemetryIngestionService` used by the HTTP ingestion endpoint. It uses a Java 21 virtual-thread-per-task executor. The workload updates the existing in-memory simulated device registry; it does not create a persistent device per task and does not connect to physical devices or external networks.
 
@@ -204,14 +207,14 @@ Run the repeatable measurement from the repository root while the local backend 
 
 ```bash
 python3 scripts/run-10k-load.py                          # 10,000 tasks, 1000 ms delay
-python3 scripts/run-10k-load.py --tasks 50000            # Day 12 audit attempt
+python3 scripts/run-10k-load.py --tasks 50000
 python3 scripts/run-10k-load.py --tasks 5000 --delay-ms 0
 ```
 
 The script saves the actual API response, the parameters and the client host details to `docs/results/simulator-<tasks>-tasks.json`. Performance values must be reported from that generated result, not estimated. See [`PERFORMANCE.md`](./PERFORMANCE.md) for methodology and limitations.
 
 
-## Battery guard decisions and audit events (Days 9–10)
+## Battery guard decisions and audit events
 
 Validated battery telemetry is first applied to the backend registry, then evaluated against `gridweaver.battery.*` thresholds. The state machine remains authoritative; the telemetry policy only selects an event.
 

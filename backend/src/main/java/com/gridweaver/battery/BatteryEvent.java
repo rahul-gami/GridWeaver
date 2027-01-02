@@ -4,7 +4,7 @@ package com.gridweaver.battery;
  * Events that can drive a battery device between operational states.
  *
  * <p>Events are requests, not facts: the transition table decides whether an event is accepted for the
- * battery's current state. Day 9 derives these events from telemetry using the configured guard thresholds.</p>
+ * battery's current state. Telemetry guard rules derive these events using configured thresholds.</p>
  */
 public enum BatteryEvent {
     /** Surplus generation is available and the battery has room to charge. */

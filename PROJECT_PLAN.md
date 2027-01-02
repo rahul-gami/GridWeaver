@@ -1,144 +1,109 @@
-# GridWeaver — Master Project Plan
+# GridWeaver Project Plan
 
-- **Project:** GridWeaver — Virtual Thread IoT Microgrid State Engine
-- **Author / Intern:** Rahul Kumar Gami (Associate L1 Intern, Java Development — Infotact)
-- **Repository:** `https://github.com/rahul-gami/GridWeaver.git` (Branch: `main`)
-- **Development Window:** 14 December 2026 – 8 January 2027 (Feature Freeze)
-- **Buffer & Final Delivery:** 9 January 2027 – 14 January 2027 (Official Project End Date)
-- **Mid-Project Review:** Target window after Week 2 (exact company date pending confirmation from Infotact)
+## 1. Project overview
 
----
+GridWeaver is a simulated microgrid operations platform that demonstrates:
 
-## 1. Scope & Guiding Rules
+- Java 21 virtual-thread telemetry ingestion
+- Authoritative in-memory device state
+- Battery state-machine decisions and fault handling
+- Versioned Kafka event integration
+- Live STOMP/WebSocket updates
+- React, TypeScript and Leaflet operational visualization
+- Regional heatmap, balancing and event operations
 
-GridWeaver is a **simulated** software monitoring and control platform for a distributed energy microgrid. It models solar-generation and home-battery nodes, ingests concurrent telemetry via **Java 21 Virtual Threads**, buffers events through **Apache Kafka**, evaluates battery transitions via **Spring State Machine**, computes deterministic regional balancing across simulated zones, and streams authoritative backend state updates over **WebSocket** to a **React + TypeScript + Leaflet** GIS operations dashboard.
+The system is a software demonstration and local-development product. It does not connect to,
+control or provide authority over real electrical infrastructure.
 
-- **Simulation boundary:** All device readings, storm scenarios, battery transitions, and energy transfers are simulated. Do not connect to or control real electrical infrastructure.
-- **Source of truth:** The backend owns all battery states and transition rules; the frontend reconciles display caches against authoritative server updates.
-- **Verification standard:** A feature is complete only when implemented, exercised, verified with tests/builds, and documented.
+## 2. Product objectives
 
----
+| Objective | Required outcome |
+| --- | --- |
+| Concurrent ingestion | Process bounded simulated telemetry on Java 21 virtual threads |
+| Device authority | Keep backend device and battery state authoritative |
+| Operational visibility | Expose health, fleet, zone, trend, heatmap and event views |
+| State safety | Enforce explicit battery transitions and fault/reset rules |
+| Event integration | Support versioned Kafka telemetry and recovery handling |
+| Real-time operations | Publish and consume live device updates through STOMP |
+| Reliability | Surface validation, conflict, failure and empty/error states |
+| Evidence-based delivery | Retain tests, builds, API checks and host-aware load results |
 
-## 2. Verified Technology Stack
+## 3. Functional scope
 
-| Layer | Technology / Version | Compatibility & Notes |
-|---|---|---|
-| Language & Concurrency | **Java 21** (OpenJDK 21 via Homebrew `openjdk@21`) | Virtual Threads (`spring.threads.virtual.enabled=true` & virtual-thread-per-task executor) |
-| Backend Framework | **Spring Boot 3.5.x** (`3.5.16`) | Verified compatible with Java 21 and Spring State Machine `4.0.x` (Spring Framework 6.2.x) |
-| State Engine | **Spring State Machine `4.0.2`** (`spring-statemachine-bom`) | Selected over Spring Boot 4.x because open-source Spring Statemachine 4.x targets Spring Boot 3.x |
-| Build Tool | **Maven + Maven Wrapper (`./mvnw`)** | Reproducible builds under `backend/` |
-| Event Broker | **Apache Kafka** (Spring for Apache Kafka + local Docker Compose) | Topic decoupling, versioned events, idempotent/retry/DLQ handling |
-| Realtime Gateway | **Spring WebSocket / STOMP** | Live browser state & event streaming with reconnect status |
-| Frontend | **React + TypeScript + Vite + Leaflet (`react-leaflet`)** | Dark command-center GIS dashboard under `frontend/` |
-| Infrastructure | **Docker & Docker Compose** under `infra/` | Local Kafka broker setup |
+### Backend
 
----
+- Spring Boot REST API and validated configuration
+- Thread-safe 24-device simulated registry
+- Telemetry DTO validation and stale/duplicate handling
+- Virtual-thread simulator and bounded workload lifecycle
+- Battery state machine, guard thresholds, reset and audit
+- Dashboard, zone, heatmap, balancing and operational metrics APIs
+- Kafka producer/consumer configuration
+- STOMP/WebSocket device update gateway
 
-## 3. Requirements Traceability Matrix
+### Frontend
 
-| ID | Requirement | Target Implementation & Acceptance Evidence |
-|---|---|---|
-| **R1** | Java 21 Virtual Thread ingestion | Configurable simulator + ingestion API using Java 21 virtual threads; demonstrate >= 10,000 simulated concurrent connections/tasks in Week 1 with measured results. |
-| **R2** | Spring State Machine battery states | Support `CHARGING`, `DISCHARGING`, `IDLE`, and `FAULT`; explicit transition table, configurable guard thresholds, fault priority, explicit reset, and transition audit logging. |
-| **R3** | Kafka event broker | Produce and consume versioned telemetry/device/state events (`gridweaver.telemetry`, `gridweaver.device-events`, `gridweaver.state-changes`) with duplicate handling and error logging. |
-| **R4** | GIS dashboard (React + Leaflet) | Dark command-center UI with zone boundaries, device markers, status styling, clustering/performance strategy, filters, and detail drawer. |
-| **R5** | WebSocket live updates | Live browser updates without manual refresh; visible connection/reconnect status and stale/simulated data indicators. |
-| **R6** | 50,000+ virtual-thread audit | Repeatable load-test mode with machine specs, Java version, workload config, duration, throughput, latency, success/error counts, and honest bottleneck analysis. |
-| **R7** | Energy heatmaps | Simulated high-generation and high-consumption heatmap overlay with clear units (`kW` / `kWh`), legend, and time range. |
-| **R8** | Regional balancing | Deterministic surplus/deficit calculation across named zones with configurable transfer limits and decision/rejection audit log. |
-| **R9** | Event log | Event Center showing UTC-to-local timestamps, severity, zone/device, event type, previous/new state, processing status, filters, and pagination/virtualization. |
-| **R10** | Documentation & delivery | `README.md`, `ARCHITECTURE.md`, `API.md`, `TESTING.md`, `PERFORMANCE.md`, `DEMO_SCRIPT.md`, tests, project report, and presentation outline. |
+- Responsive dark operations dashboard
+- Leaflet GIS map with zone and device state markers
+- KPI cards, analytics trends and kW units
+- Device Explorer with type/state/search filtering
+- Heatmap, regional balancing and Event Center views
+- Loading, retry, fallback and simulated-data indicators
 
----
+### Operations and documentation
 
-## 4. Repository Structure
+- Maven and npm build procedures
+- Local Kafka Docker Compose configuration
+- API, architecture, testing, performance and demo documentation
+- Load-audit result artifacts and host/runtime metadata
 
-```text
-GridWeaver/
-├── backend/
-│   ├── src/main/java/com/gridweaver/
-│   │   ├── config/
-│   │   ├── device/
-│   │   ├── ingestion/
-│   │   ├── messaging/
-│   │   ├── state/
-│   │   ├── balancing/
-│   │   ├── websocket/
-│   │   ├── dashboard/
-│   │   └── common/
-│   ├── src/main/resources/
-│   └── src/test/
-├── frontend/
-│   ├── src/
-│   │   ├── app/
-│   │   ├── components/
-│   │   ├── features/
-│   │   ├── pages/
-│   │   ├── services/
-│   │   ├── hooks/
-│   │   ├── types/
-│   │   └── styles/
-│   └── package.json
-├── infra/
-│   └── docker-compose.yml
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── API.md
-│   ├── TESTING.md
-│   ├── PERFORMANCE.md
-│   └── DEMO_SCRIPT.md
-├── PROJECT_PLAN.md
-├── DAILY_PROGRESS.md
-├── README.md
-├── .gitignore
-└── .env.example
-```
+## 4. Architecture and data boundaries
 
----
+- The backend owns authoritative device snapshots and battery transitions.
+- The frontend reconciles display state against REST and live update data.
+- Kafka is an integration boundary and is not used as the primary durable database.
+- Device state, deduplication and audit journals are process-local in the current deployment.
+- External broker and browser runtime behavior must be verified in the target environment.
 
-## 5. Daily Execution Schedule (14 Dec 2026 – 8 Jan 2027)
+## 5. Workstreams and completion criteria
 
-*Protocol: One bounded task per session; verify tests/build, commit and push to `main`, update `DAILY_PROGRESS.md`, and stop until explicitly instructed with `Continue GridWeaver`.*
+| Workstream | Completion criterion |
+| --- | --- |
+| Core backend | APIs compile, start and pass automated tests |
+| State engine | Transition table and guard policy are tested |
+| Messaging | Producer/consumer configuration exists and live delivery is verified with a broker |
+| Dashboard | Frontend lint, type check and production build pass |
+| Operations views | Heatmap, balancing and Event Center consume backend contracts |
+| Performance | Load evidence includes status, failures, concurrency, latency and host metadata |
+| Documentation | API, architecture, testing, performance and demo procedures match current behavior |
 
-| Day | Target Date | Daily Focus & Expected Outcome |
-|---|---|---|
-| 1 | 14 Dec | Repository inspection, Java 21 verification, create `PROJECT_PLAN.md` and `DAILY_PROGRESS.md`, initialize backend and frontend workspaces. |
-| 2 | 15 Dec | Spring Boot application skeleton, health endpoint, configuration profiles, Maven Wrapper verification, and first backend tests. |
-| 3 | 16 Dec | Device domain model, device registry, and seeded simulated solar/battery devices. |
-| 4 | 17 Dec | Telemetry DTOs, validation, ingestion service, and API contract draft (`docs/API.md`). |
-| 5 | 18 Dec | Virtual-thread execution configuration and configurable simulator; small-scale concurrency proof. |
-| 6 | 19 Dec | 10,000 simulated device workload, measurement output, and Week 1 technical notes. |
-| 7 | 20 Dec | Stabilization, bug fixes, documentation, and Week 1 checkpoint. |
-| 8 | 21 Dec | Battery state model and Spring State Machine configuration. |
-| 9 | 22 Dec | Transition guards, charging/discharging/idle/fault rules, and unit tests. |
-| 10 | 23 Dec | State transition event publishing and audit/event records. |
-| 11 | 24 Dec | Concurrency/load harness improvements, resource measurement, and repeatability. |
-| 12 | 25 Dec | 50,000+ virtual-thread audit attempt; record actual results and limitations (adjust date if non-working). |
-| 13 | 26 Dec | Frontend live-map foundation, Leaflet setup, mock zones, and device markers. |
-| 14 | 27 Dec | Connect map to backend/device state; mid-project review preparation and demo rehearsal. |
-| 15 | 28 Dec | Planning window for mid-project review; confirm actual date with Infotact and address findings. |
-| 16 | 29 Dec | Kafka local infrastructure (`infra/docker-compose.yml`) and producer configuration; verify broker connection. |
-| 17 | 30 Dec | Telemetry topic, versioned event serialization, and producer tests. |
-| 18 | 31 Dec | Kafka consumer and processing pipeline; error handling and duplicate-event behavior. |
-| 19 | 1 Jan | WebSocket gateway and live browser updates; reconnect/status handling. |
-| 20 | 2 Jan | Dashboard KPIs, Device Explorer, and state filters connected to backend data. |
-| 21 | 3 Jan | Analytics charts and generation/consumption trends with clear units. |
-| 22 | 4 Jan | Heatmap overlay and legend for simulated high-generation/high-consumption zones. |
-| 23 | 5 Jan | Regional balancing calculation and deterministic scenario tests. |
-| 24 | 6 Jan | Event Center, event filters, scenario controls, and end-to-end flow. |
-| 25 | 7 Jan | Integration, resilience, frontend polish, accessibility, and performance checks. |
-| 26 | 8 Jan | Feature freeze target: full regression, docs (`README.md`, `ARCHITECTURE.md`, `API.md`, `TESTING.md`, `PERFORMANCE.md`, `DEMO_SCRIPT.md`), and final audit. |
-| Buffer | 9–14 Jan | Defect fixes, review feedback, reproducibility check, project report, presentation, final demo, and submission. |
+## 6. Quality gates
 
----
+Before a release or merge:
 
-## 6. Definition of Done
+1. Run backend automated tests and Maven package.
+2. Run frontend lint, TypeScript check and production build.
+3. Run API smoke checks for changed contracts.
+4. Verify external integrations where required infrastructure is available.
+5. Update API types and documentation with behavior changes.
+6. Record any environment-dependent limitation explicitly.
+7. Review configuration for secrets and unsafe defaults.
 
-A task is **DONE** only when:
-1. Intended functionality is implemented (not merely scaffolded).
-2. Relevant backend/frontend unit/integration tests pass (or any blocked test is recorded with exact cause).
-3. Build, typecheck, and lint checks pass for changed modules.
-4. No secrets, credentials, private data, or local build artifacts are staged/committed.
-5. UI states (loading, empty, error, success) and simulated-data labels are present where applicable.
-6. API contracts and frontend TypeScript types stay synchronized.
-7. Changes are documented, committed to `main`, pushed to `origin/main` (or exact blocker reported), and recorded in `DAILY_PROGRESS.md`.
+## 7. Production hardening backlog
+
+The following items are required before a production claim:
+
+- Durable database-backed device and event history
+- Authentication, authorization and tenant-aware access control
+- TLS, network policy and broker credential management
+- Managed Kafka deployment and topic/retention policies
+- Observability dashboards, alerts and distributed tracing
+- CI/CD, infrastructure-as-code and environment promotion
+- Disaster recovery, backup and restore procedures
+- Target-host performance and resilience testing
+
+## 8. Current acceptance status
+
+Core local-development features and verification are complete. Live broker, live browser,
+durable persistence and production-hardening requirements remain environment-dependent or
+future deployment work.

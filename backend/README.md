@@ -34,6 +34,9 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 
 See [`../docs/API.md`](../docs/API.md) and [`../docs/PERFORMANCE.md`](../docs/PERFORMANCE.md) for contracts, measurement steps, and limitations.
 
-## Battery state machine (Day 8)
+## Battery state machine
 
-Battery transitions are defined by an explicit table (`BatteryTransitionTable`) and enforced by a Spring State Machine built from it. See [`docs/STATE_MACHINE.md`](../docs/STATE_MACHINE.md). Guard thresholds are configured under `gridweaver.battery.*` in `application.yml`. The machine is not connected to the telemetry path until Day 9.
+Battery transitions are defined by an explicit table (`BatteryTransitionTable`) and enforced by a
+Spring State Machine built from it. See [`docs/STATE_MACHINE.md`](../docs/STATE_MACHINE.md).
+Guard thresholds are configured under `gridweaver.battery.*` in `application.yml`. Validated battery
+telemetry is evaluated against those thresholds and accepted transitions update authoritative state.

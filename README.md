@@ -11,30 +11,19 @@ The long-term goal is to build a microgrid state engine that can process concurr
 
 The roadmap describes future capabilities; the implementation status below is limited to code present in this repository.
 
-## Progress Through Day 20
+## Product Capability Status
 
-| Day | Focus | Current status |
-|---|---|---|
-| 1 | Repository audit, Java 21 setup, backend/frontend initialization, project plan | Implemented; original log records successful checks |
-| 2 | Spring Boot foundation, health API, profiles, error handling and tests | Implemented; original log records 11 passing tests |
-| 3 | Device domain, thread-safe registry, 24 seeded devices and device APIs | Implemented; original log records 21 passing tests |
-| 4 | Telemetry DTO validation, ingestion service and API contract | Implemented and committed; test run to be confirmed on the developer machine |
-| 5 | Explicit virtual-thread-per-task executor, configurable workload endpoint and small concurrency test | Implemented and committed; test run to be confirmed on the developer machine |
-| 6 | 10,000-task load-run workflow, measurement response and Week 1 notes | Implemented; actual 10,000-task measurement must be run on the target Mac |
-| 7 | Stabilization: peak-concurrency measurement, run-lifecycle fixes, bounded latency histogram, hardened load script, docs and Week 1 checkpoint | Prepared; `./mvnw test` and the 10,000-task measurement still to be run on the developer machine |
-| 8 | Battery state model and Spring State Machine configuration: explicit transition table, factory-based machine, validated guard thresholds | Implemented; full Maven test verification pending |
-| 9 | Telemetry-driven battery guard rules, thermal fault priority and explicit reset | Implemented; tests added, full Maven run pending |
-| 10 | Bounded battery transition audit journal and event/reset APIs | Implemented; process-local journal (not durable) |
-| 11 | Repeatable load matrix and Actuator resource snapshots | Harness implemented; target-host measurements pending |
-| 12 | 10k/25k/50k virtual-thread audit path | Harness implemented; official 50k run pending |
-| 13 | React + Leaflet GIS map, status markers, zones, device inspector and REST polling | Implemented; frontend lint/build pending |
-| 14 | Reliability, performance optimization, integration testing and benchmark hardening | Implemented; Java 21 10k/25k/50k matrix executed |
-| 15 | Final stabilization, REST verification, security review and professional documentation | Implemented; full verification complete |
-| 16 | Kafka local infrastructure and broker configuration | Implemented; Docker live broker verification pending |
-| 17 | Versioned Kafka telemetry topic and producer configuration | Implemented; live broker send pending |
-| 18 | Kafka consumer pipeline, stale/duplicate handling and dead-letter recovery | Implemented; backend tests pass |
-| 19 | STOMP/WebSocket gateway and live dashboard updates | Implemented; reconnect and live device topics added |
-| 20 | Dashboard KPI refresh and searchable Device Explorer | Implemented; lint/build passed |
+| Capability | Status |
+|---|---|
+| Java 21 virtual-thread ingestion and simulator | Implemented and verified locally |
+| Device registry, telemetry validation and REST APIs | Implemented and verified |
+| Battery state machine, guards, reset and audit journal | Implemented and verified |
+| Kafka producer/consumer integration | Implemented; live broker verification environment-dependent |
+| STOMP/WebSocket live updates | Implemented; browser runtime verification environment-dependent |
+| React GIS dashboard and Device Explorer | Implemented and verified |
+| Analytics, heatmap and regional balancing | Implemented and verified locally |
+| Event Center and operational event filtering | Implemented |
+| Load audit and benchmark evidence | Retained for 10k, 25k and 50k workloads |
 
 See [`DAILY_PROGRESS.md`](./DAILY_PROGRESS.md), [`PROJECT_PLAN.md`](./PROJECT_PLAN.md), [`docs/WEEK1_CHECKPOINT.md`](./docs/WEEK1_CHECKPOINT.md), [`docs/STATE_MACHINE.md`](./docs/STATE_MACHINE.md) and [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md).
 
@@ -49,6 +38,7 @@ Base path: `/api`
 | GET | `/api/devices/{deviceId}` | Device metadata and latest authoritative snapshot |
 | POST | `/api/devices/{deviceId}/battery/reset` | Explicitly reset a battery from `FAULT` to `IDLE` |
 | GET | `/api/events?limit=100` | Recent battery transition decisions (bounded in-memory audit journal) |
+| GET | `/api/events/center` | Filterable Event Center records |
 | POST | `/api/telemetry` | Validate and apply one simulated solar/battery telemetry event |
 | POST | `/api/simulator/start` | Start a bounded virtual-thread telemetry workload; optional `deviceCount` and `simulatedIoDelayMs` |
 | POST | `/api/simulator/stop` | Stop the active simulator workload safely |
@@ -56,6 +46,9 @@ Base path: `/api`
 | GET | `/api/dashboard/summary` | Registered device, zone, state, generation and consumption summary |
 | GET | `/api/zones` | Deterministic per-zone generation, consumption and surplus/deficit metrics |
 | GET | `/api/metrics` | Operational snapshot including simulator state, audit count and JVM details |
+| GET | `/api/dashboard/heatmap` | Simulated zone-level heatmap intensities in kW |
+| GET | `/api/balancing` | Deterministic regional surplus-to-deficit balancing decisions |
+| GET | `/api/balancing/decisions` | Recent balancing decision audit records |
 
 The simulator uses the same telemetry validation and in-memory registry update path as `POST /api/telemetry`. Each workload task is executed by a Java virtual thread and applies one synthetic telemetry event to one of the registered simulated devices. It does not perform real network or device I/O.
 
@@ -138,7 +131,7 @@ The script checks the backend, starts a 10,000-task run (each task waits 1000 ms
 
 ```bash
 python3 scripts/run-10k-load.py --tasks 5000 --delay-ms 0
-python3 scripts/run-10k-load.py --tasks 50000            # single Day 12 audit attempt
+python3 scripts/run-10k-load.py --tasks 50000
 python3 scripts/run-load-audit.py --tasks 10000 25000 50000 --delay-ms 1000
 python3 scripts/run-10k-load.py --help
 ```
@@ -159,13 +152,11 @@ npm run build
 
 A workload result is not a benchmark claim until the script has completed successfully on the target machine and its JSON output has been retained. See [`docs/TESTING.md`](./docs/TESTING.md) for the test inventory and known gaps.
 
-## Planned Roadmap
+## Completion Status
 
-- Live broker delivery verification and end-to-end Kafka integration.
-- WebSocket live updates and reconnect indicators.
-- WebSocket live updates and reconnect indicators.
-- Regional surplus/deficit balancing and simulated energy heatmaps.
-- Event Center, integration/resilience testing, and final project documentation.
+The in-repository implementation covers the planned backend, dashboard, analytics, heatmap,
+balancing, Event Center and documentation scope. Kafka live delivery and cross-host performance
+claims still require their external broker/target-host environment.
 
 ## Project Information
 
@@ -176,12 +167,9 @@ A workload result is not a benchmark claim until the script has completed succes
 
 ---
 
-*Progress summary updated through Day 13. Backend/frontend verification and target-host performance measurements are explicitly marked pending where not executed.*
-
-
-## Day 9–13 delivery
-
-See [`docs/DAY9-13_IMPLEMENTATION.md`](./docs/DAY9-13_IMPLEMENTATION.md) for the implementation details, commands and verification boundaries. The Day 13 map polls the REST API; WebSocket live streaming, heatmaps, Kafka persistence and regional balancing are later milestones.
+For implementation evidence and verification boundaries, see [Architecture](./docs/ARCHITECTURE.md),
+[API](./docs/API.md), [Testing](./docs/TESTING.md), [Performance](./docs/PERFORMANCE.md),
+and [Project Report](./docs/PROJECT_REPORT.md).
 
 ## Operational Architecture and Verification Guide
 

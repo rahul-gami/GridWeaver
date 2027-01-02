@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run a GridWeaver virtual-thread workload and save the measured result.
 
-Defaults to the Day 6 workload: 10,000 simulated tasks, each waiting 1000 ms so that the tasks genuinely
-overlap and the backend can report a real peak concurrency. The result (including host details needed for
+Defaults to 10,000 simulated tasks, each waiting 1000 ms so that the tasks genuinely overlap and
+the backend can report real peak concurrency. The result (including host details needed for
 an honest performance report) is written to docs/results/simulator-<tasks>-tasks.json.
 
 Examples:

@@ -1,6 +1,6 @@
 # GridWeaver — Testing Guide
 
-This guide is a living document. It covers what exists through Day 7; state-machine, Kafka, WebSocket and frontend test sections are added as those features arrive.
+This guide documents the complete project verification scope.
 
 ## How to run everything
 
@@ -21,7 +21,8 @@ cd ..
 python3 scripts/run-10k-load.py
 ```
 
-A change is only reported as verified after these commands pass on the developer machine. Any command that could not be run must be recorded with its exact cause in `DAILY_PROGRESS.md`.
+A change is only reported as verified after these commands pass on the target development machine.
+Environment-dependent blockers are recorded in `DAILY_PROGRESS.md` with their exact cause.
 
 ## Backend test inventory
 
@@ -37,23 +38,26 @@ A change is only reported as verified after these commands pass on the developer
 | `TelemetryIngestionServiceTest` | Unit | Telemetry validation and the rule that state-machine-owned fields are untouched. |
 | `TelemetryControllerTest`, `TelemetryIntegrationTest` | WebMvc / integration | `/api/telemetry` contract end to end. |
 | `VirtualThreadConfigTest` | Unit | The executor really runs tasks on virtual threads. |
-| `LatencyHistogramTest` | Unit (Day 7) | Percentile accuracy (within about 3%), exact mean/max, empty and negative inputs, concurrent recording. |
-| `SimulatorServiceTest` | Unit (Day 7) | Run lifecycle: counters, peak concurrency, conflict rule, validation, `COMPLETED_WITH_ERRORS`, `FAILED` on a task `Error`, no stuck run after failure or scheduling failure. |
-| `SimulatorIntegrationTest` | Integration (Day 7) | HTTP contract: 100-task run, peak concurrency over HTTP, `409` while running, `400` for out-of-range counts and delays. |
-| `BatteryTransitionTableTest` | Unit (Day 8) | The explicit transition table: ten transitions, no duplicates, fault priority, reset-only exit from `FAULT`, direct charge/discharge switch, every state reachable. |
-| `DeviceStateSnapshotTransitionTest` | Unit (Day 8) | `withTransition`: previous state, time, reason, version +1, telemetry preserved, original unchanged. |
-| `BatteryPropertiesTest` | Unit (Day 8) | Guard-threshold defaults and validation (ranges, low below full, no negative power). |
-| `BatteryStateMachineServiceTest` | Spring integration (Day 8) | The real Spring State Machine inside the real application context behaves exactly like the table for all 20 (state, event) pairs; versioned snapshots; full lifecycle through fault and reset; 400 concurrent evaluations on virtual threads stay isolated. |
+| `LatencyHistogramTest` | Unit | Percentile accuracy, exact mean/max, empty and negative inputs, concurrent recording. |
+| `SimulatorServiceTest` | Unit | Run lifecycle, counters, peak concurrency, conflict handling and failure recovery. |
+| `SimulatorIntegrationTest` | Integration | HTTP workload contract, peak concurrency, conflict handling and validation. |
+| `BatteryTransitionTableTest` | Unit | Explicit transition table, fault priority and reset behavior. |
+| `DeviceStateSnapshotTransitionTest` | Unit | Versioned state snapshots and immutable telemetry preservation. |
+| `BatteryPropertiesTest` | Unit | Guard-threshold defaults and validation. |
+| `BatteryStateMachineServiceTest` | Spring integration | State-machine behavior, lifecycle and concurrent evaluation isolation. |
+| `BalancingServiceTest` | Unit | Deterministic surplus-to-deficit matching and bounded balancing audit behavior. |
 
 `SimulatorServiceTest` and `LatencyHistogramTest` need no Spring context, so they run in well under a few seconds each. Every simulator integration test waits for its own run to finish because the Spring context (and therefore the single active simulator run) is shared between test classes.
 
 ## Test configuration
 
-`backend/src/test/resources/application-test.yml` is the `test` profile: ephemeral port, `max-device-count: 1000`, `default-device-count: 5`. It lives under `src/test` so it is not packaged into the application jar. (Before Day 7 it was under `src/main/resources` and shipped inside the jar.)
+`backend/src/test/resources/application-test.yml` is the `test` profile: ephemeral port,
+`max-device-count: 1000`, `default-device-count: 5`. It lives under `src/test` so it is not
+packaged into the application jar.
 
-## Known gaps (deliberately deferred)
+## Known environment-dependent gaps
 
-- No test yet for out-of-order or duplicate telemetry. The ingestion path intentionally does not claim duplicate-event handling or reordering protection; both arrive with the Kafka pipeline (plan Day 18). A "reject stale event" rule cannot be added in isolation because seeded devices are stamped with the application start time and `TelemetryIntegrationTest` uses a fixed past timestamp.
-- No automated check that the 10,000 / 50,000-task targets are met; those are measurements recorded by `scripts/run-10k-load.py`, not pass/fail unit tests, because results depend on the host.
-- No CI pipeline yet.
-- Frontend has lint and type-check only; component tests start with the live-map work (plan Day 13).
+- Live Kafka delivery requires Docker and a running broker.
+- Load measurements are host-dependent and are retained as benchmark evidence, not CI pass/fail thresholds.
+- Frontend automated component tests are not included; lint, TypeScript compilation and Vite build are enforced.
+- All operational state is process-local unless the external Kafka/storage deployment is configured.

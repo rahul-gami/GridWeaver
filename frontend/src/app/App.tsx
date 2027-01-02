@@ -21,6 +21,9 @@ interface Device {
 interface DeviceResponse { dataMode: string; total: number; timestamp: string; devices: Device[] }
 interface DeviceUpdateResponse { devices: Device[]; timestamp: string }
 interface TrendPoint { timestamp: number; generationKw: number; consumptionKw: number }
+interface HeatmapZone { zoneId: string; latitude: number; longitude: number; generationKw: number; consumptionKw: number; intensityKw: number; level: 'LOW' | 'MEDIUM' | 'HIGH' }
+interface BalancingDecision { sourceZoneId: string; targetZoneId: string; requestedKw: number; approvedKw: number; accepted: boolean; reason: string; decidedAt: string }
+interface EventCenterEntry { id: string; timestamp: string; severity: string; zoneId: string; deviceId: string; eventType: string; previousState: string; resultingState: string; processingStatus: string; reason: string }
 
 function createSeedTrend(): TrendPoint[] {
   const now = Date.now();
@@ -88,6 +91,11 @@ function App() {
   const [lastUpdated, setLastUpdated] = useState(new Date());
   const [trendHistory, setTrendHistory] = useState<TrendPoint[]>(createSeedTrend);
   const [trendWindow, setTrendWindow] = useState<12 | 24>(12);
+  const [heatmapZones, setHeatmapZones] = useState<HeatmapZone[]>([]);
+  const [balancingDecisions, setBalancingDecisions] = useState<BalancingDecision[]>([]);
+  const [eventEntries, setEventEntries] = useState<EventCenterEntry[]>([]);
+  const [eventSeverity, setEventSeverity] = useState('ALL');
+  const [scenario, setScenario] = useState<'NORMAL' | 'PEAK LOAD' | 'FAULT RESPONSE'>('NORMAL');
 
   useEffect(() => {
     let alive = true;
@@ -143,15 +151,42 @@ function App() {
         });
       },
       onStompError: () => {
-        setConnection('DEMO DATA');
+        setConnection('LOADING');
       },
       onWebSocketClose: () => {
-        setConnection((current) => current === 'CONNECTED' ? 'DEMO DATA' : current);
+        setConnection((current) => current === 'CONNECTED' ? 'LOADING' : current);
       },
     });
     client.activate();
     return () => { void client.deactivate(); };
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const loadOperationalViews = async () => {
+      try {
+        const [heatmapResponse, balancingResponse, eventResponse] = await Promise.all([
+          fetch('/api/dashboard/heatmap'),
+          fetch('/api/balancing'),
+          fetch(`/api/events/center?limit=100${eventSeverity === 'ALL' ? '' : `&severity=${encodeURIComponent(eventSeverity)}`}`),
+        ]);
+        if (!heatmapResponse.ok || !balancingResponse.ok || !eventResponse.ok) return;
+        const heatmap = await heatmapResponse.json() as { zones: HeatmapZone[] };
+        const balancing = await balancingResponse.json() as { decisions: BalancingDecision[] };
+        const events = await eventResponse.json() as { events: EventCenterEntry[] };
+        if (alive) {
+          setHeatmapZones(heatmap.zones);
+          setBalancingDecisions(balancing.decisions);
+          setEventEntries(events.events);
+        }
+      } catch {
+        // Existing REST fallback remains authoritative for the dashboard.
+      }
+    };
+    void loadOperationalViews();
+    const timer = window.setInterval(() => { void loadOperationalViews(); }, 15000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [eventSeverity]);
 
   const visible = useMemo(() => devices.filter((item) => {
     const matchesType = filter === 'ALL' || item.device.deviceType === filter;
@@ -219,6 +254,41 @@ function App() {
           </div>
         </div>
       </section>
+      <section className="operations-grid" aria-label="Regional operations">
+        <div className="panel heatmap-panel">
+          <div className="panel-heading">
+            <div><span className="eyebrow">SIMULATED ENERGY HEATMAP</span><h2>Zone intensity</h2></div>
+            <span className="heatmap-unit">kW · LIVE REGISTRY</span>
+          </div>
+          <div className="heatmap-grid">
+            {heatmapZones.length === 0 ? <p className="empty-hint">Waiting for backend heatmap metrics.</p> :
+              heatmapZones.map((zone) => (
+                <div className={`heatmap-cell heat-${zone.level.toLowerCase()}`} key={zone.zoneId}>
+                  <span>{zone.zoneId.toUpperCase()}</span>
+                  <strong>{zone.intensityKw.toFixed(1)} kW</strong>
+                  <small>{zone.generationKw.toFixed(1)} gen · {zone.consumptionKw.toFixed(1)} load</small>
+                </div>
+              ))}
+          </div>
+          <div className="heatmap-legend"><span><i className="heat-low"/>LOW</span><span><i className="heat-medium"/>MEDIUM</span><span><i className="heat-high"/>HIGH</span></div>
+        </div>
+        <div className="panel balancing-panel">
+          <div className="panel-heading">
+            <div><span className="eyebrow">REGIONAL BALANCING</span><h2>Transfer decisions</h2></div>
+            <span className="heatmap-unit">DETERMINISTIC</span>
+          </div>
+          <div className="decision-list">
+            {balancingDecisions.length === 0 ? <p className="empty-hint">No active surplus-to-deficit transfer required.</p> :
+              balancingDecisions.slice(0, 4).map((decision) => (
+                <div className="decision-row" key={`${decision.sourceZoneId}-${decision.targetZoneId}-${decision.decidedAt}`}>
+                  <span className={decision.accepted ? 'decision-approved' : 'decision-rejected'}>{decision.accepted ? 'APPROVED' : 'REJECTED'}</span>
+                  <b>{decision.sourceZoneId} → {decision.targetZoneId}</b>
+                  <small>{decision.approvedKw.toFixed(1)} kW · {decision.reason}</small>
+                </div>
+              ))}
+          </div>
+        </div>
+      </section>
       <section className="workspace-grid">
         <div className="map-panel">
           <div className="panel-heading"><div><span className="eyebrow">GEOSPATIAL VIEW</span><h2>Device network</h2></div><div className="map-actions"><span className="map-live"><i />{source === 'API' ? 'API SYNC' : 'PREVIEW'}</span><select aria-label="Filter devices" value={filter} onChange={(event) => setFilter(event.target.value as 'ALL' | DeviceType)}><option value="ALL">All devices</option><option value="SOLAR">Solar nodes</option><option value="BATTERY">Battery nodes</option></select></div></div>
@@ -264,7 +334,44 @@ function App() {
         </div>
         {visible.length === 0 && <p className="empty-hint">No devices match the current filters.</p>}
       </section>
-      <footer className="footer"><span>GRIDWEAVER STATE ENGINE <b>·</b> DAY 21 ANALYTICS</span><span>NO REAL GRID CONTROL · {source === 'API' ? 'BACKEND AUTHORITATIVE' : 'LOCAL DEMO FALLBACK'}</span></footer>
+      <section className="panel event-center" aria-label="Event Center">
+        <div className="panel-heading">
+          <div><span className="eyebrow">EVENT CENTER</span><h2>Processing and state events</h2></div>
+          <div className="event-controls">
+            <select aria-label="Scenario" value={scenario} onChange={(event) => {
+              const selectedScenario = event.target.value as typeof scenario;
+              setScenario(selectedScenario);
+              setEventSeverity(selectedScenario === 'FAULT RESPONSE'
+                ? 'CRITICAL'
+                : selectedScenario === 'PEAK LOAD' ? 'WARNING' : 'ALL');
+            }}>
+              <option>NORMAL</option><option>PEAK LOAD</option><option>FAULT RESPONSE</option>
+            </select>
+            <select aria-label="Filter event severity" value={eventSeverity} onChange={(event) => setEventSeverity(event.target.value)}>
+              <option>ALL</option><option>INFO</option><option>WARNING</option><option>CRITICAL</option>
+            </select>
+          </div>
+        </div>
+        <div className="event-table-wrap">
+          <table className="event-table">
+            <thead><tr><th>Time</th><th>Severity</th><th>Zone / device</th><th>Event</th><th>Transition</th><th>Status</th></tr></thead>
+            <tbody>
+              {eventEntries.map((entry) => (
+                <tr key={entry.id}>
+                  <td>{new Date(entry.timestamp).toLocaleTimeString()}</td>
+                  <td><span className={`severity severity-${entry.severity.toLowerCase()}`}>{entry.severity}</span></td>
+                  <td><strong>{entry.zoneId}</strong><small>{entry.deviceId}</small></td>
+                  <td>{entry.eventType}</td>
+                  <td>{entry.previousState} → {entry.resultingState}</td>
+                  <td>{entry.processingStatus}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {eventEntries.length === 0 && <p className="empty-hint">No events match the selected severity. Battery decisions appear after telemetry processing.</p>}
+      </section>
+      <footer className="footer"><span>GRIDWEAVER STATE ENGINE <b>·</b> OPERATIONS DASHBOARD</span><span>NO REAL GRID CONTROL · {source === 'API' ? 'BACKEND AUTHORITATIVE' : 'LOCAL DEMO FALLBACK'}</span></footer>
     </main>
   );
 }

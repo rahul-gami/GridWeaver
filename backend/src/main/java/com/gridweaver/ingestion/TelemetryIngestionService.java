@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Validates and applies simulated telemetry to the backend-owned device registry.
  *
- * <p>Battery telemetry is additionally evaluated by the Day 9 guard service after the telemetry snapshot is
+ * <p>Battery telemetry is additionally evaluated by the battery guard service after the telemetry snapshot is
  * applied. Solar telemetry only refreshes its measurement fields.</p>
  */
 @Service
